@@ -1,16 +1,32 @@
 # =====================================================================
-#							   DEPENDENCIES
+#				  Pemadugt99k's Moving utils
 # =====================================================================
+# Description:
+# 	This module is a combination of moving utilities you'd probaby used alot.
+#   The purpose of this Util is to present moving, distance calculation and offsetting actions in a optimised way.
+#   
+# Features:
+#	-> move_to(target_x, target_y)  : Move everywhere on the field with by an given target coordinate.
+#   -> move_x(to_x)                 : Move horizontally on the field from the current/given x.
+#   -> move_y(to_y)                 : Same as move_x but moves vertically.
+#	-> get_axis_distance(from_a, to_b)                 : Gets an intenger of the distance in moves between two given coordinates.
+#   -> get_distance(x_tile2, y_tile2, x_tile1, y_tile1): A 2D version of get_axis_distance.
+#   -> get_x_axis_by_offset(offset, from_x)            : Easy to understand, no explaination needed.
+#   -> get_y_axis_by_offset(offset, from_y)            : 
+#   -> get_coordinate_by_offset(offset_x, offset_y, from_x, from_y): Offsetting to get the offsetted coords but 2D version.
+#
+#															last updated by pemadugt99k on 9/12/26 (DD/MM/YY)
+
+# Dependency
 from m_cache_presets import compute_delta_presets
 
 # Module local-Cache
 _ws 		  = "Uninitialised"
 _half         = "Uninitialised"
-_delta_move_x = "Uninitialised"
-_delta_move_y = "Uninitialised"
+_delta_moves  = "Uninitialised"
 
 # =====================================================================
-#							   MAIN MOVE UTILS
+#							 Main Move Utils
 # =====================================================================
 # CUSTOM OPERATIONS!:
 # Every step moves and then runs _operation(), so every tile you arrive on
@@ -52,17 +68,17 @@ enable_no_operation()
 # each move takes.
 
 # Horizontal moves
-def move_x(to_B, from_A=get_pos_x()):
-	for d in _delta_move_x[to_B - from_A]:
-		move(d)
+def move_x(to_x, from_x=get_pos_x()):
+	for dx,_ in _delta_moves[to_x - from_x]:
+		move(dx)
 		_operation()
-	
+
 # Vertical moves (same as horizontal)
-def move_y(to_B, from_A=get_pos_y()):
-	for d in _delta_move_y[to_B - from_A]:
-		move(d)
+def move_y(to_y, from_y=get_pos_y()):
+	for _,dy in _delta_moves[to_y - from_y]:
+		move(dy)
 		_operation()
-	
+
 # Move everywhere:
 #   Logically costs 6 ticks with all arguments given: 3 per axis.
 #   Leaving the defaults out adds whatever get_pos_x()/get_pos_y()
@@ -85,11 +101,11 @@ def move_to(to_x, to_y,
 
 # Get straight linear distance (one axis)
 # Costs 3 ticks: subtraction, list index and len() (1 tick each).
-def get_axis_distance(from_A, to_B):
+def get_axis_distance(from_a, to_b):
 	# The direction tuples already hold exactly the moves needed for a delta,
 	# so their len() is the distance, taking the shorter way round. The x and
-	# y tuples have equal lengths for the same delta, so either list serves.
-	return len(_delta_move_x[to_B - from_A])
+	# y tuples have equal lengths for the same delta, so either serves.
+	return len(_delta_moves[to_b - from_a])
 
 # Advanced calls have all the arguments given in which are
 # the coordinates of the target tile and the second tile.
@@ -139,12 +155,11 @@ def get_coordinate_by_offset(offset_x, offset_y,
 #					  INSTALLATON & UPDATING SIZE
 # =====================================================================
 # Useful for running resets & simulations where world size changes
-def request_ws_update(new_ws):
+def request_ws_update(new_ws = get_world_size()):
 	global _ws
 	global _half
-	global _delta_move_x
-	global _delta_move_y
+	global _delta_moves
 	_ws = new_ws
 	_half = _ws // 2
-	_delta_move_x, _delta_move_y = compute_delta_presets(_ws, _half)
+	_delta_moves = compute_delta_presets(_ws, _half)
 	return _half # Free return
