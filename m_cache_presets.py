@@ -105,17 +105,18 @@ def compute_delta_presets(ws, half):
 	if not ws in _universal_delta_move_x:
 		delta_moves_x = list()
 		delta_moves_y = list()
-		
-		for d in range(ws):
+
+		seam = half + 1
+		for d in range(0, seam):
 			# d <= half: shorter (or equal) to go East / North
-			if d <= half:
-				delta_moves_x.append(_east_sunrise[d])
-				delta_moves_y.append(_north_skyward[d])
-			else:
-				# otherwise go the other way: ws - d tiles West / South
-				reverse_d = ws - d
-				delta_moves_x.append(_west_sunset[reverse_d])
-				delta_moves_y.append(_south_bedrock[reverse_d])
+			delta_moves_x.append(_east_sunrise[d])
+			delta_moves_y.append(_north_skyward[d])
+
+		for d in range(seam, ws):
+			# otherwise go the other way: ws - d tiles West / South
+			reverse_d = ws - d
+			delta_moves_x.append(_west_sunset[reverse_d])
+			delta_moves_y.append(_south_bedrock[reverse_d])
 		
 		_universal_delta_move_x[ws] = delta_moves_x
 		_universal_delta_move_y[ws] = delta_moves_y
