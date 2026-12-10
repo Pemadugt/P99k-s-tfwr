@@ -15,7 +15,7 @@
 #   -> get_y_axis_by_offset(offset, from_y)            : 
 #   -> get_coordinate_by_offset(offset_x, offset_y, from_x, from_y): Offsetting to get the offsetted coords but 2D version.
 #
-#															last updated by pemadugt99k on 9/12/26 (DD/MM/YY)
+#															last updated by pemadugt99k on 10/12/26 (DD/MM/YY)
 
 # Dependency
 from m_cache_presets import get_delta_moves_preset
