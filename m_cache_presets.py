@@ -25,25 +25,21 @@
 #
 # + Found an issue with this Util / Having a suggestion, what can i do?
 #	 ->> DM me on discord: pemadugt99k. Be respectful!
-#															last updated by pemadugt99k on 9/12/26 (DD/MM/YY)
+#															last updated by pemadugt99k on 10/12/26 (DD/MM/YY)
 
+# Initialisation set
 _compute_dependencies_isloaded = False #debug mode
+_preset_loaders_isloaded = False
+_MR_tuple = (East, North)
+_MS_tuple = (West, South)
 
 def load_computing_compoments():
-	global _MR_tuple
-	global _MS_tuple
 	global _east_north_sunrise
 	global _west_south_sunset
 	global _universal_delta_moves_dict
 	global _compute_dependencies_isloaded
 	
 	_universal_delta_moves_dict = dict()
-	
-	_MR_tuple = (East, North)
-	_MS_tuple = (West, South)
-
-	_MR_tuple = (East, North)
-	_MS_tuple = (West, South)
 
 	_east_north_sunrise = (
 		(),
@@ -89,659 +85,747 @@ def load_computing_compoments():
 
 # Diagonal delta presets, one loader per world size.
 #
-# loadN() returns a tuple indexed by the delta d (0 .. N-1). Each entry is a
-# tuple of steps, and each step is a pair of directions:
-#   d <= N // 2 -> d steps of (East, North)
-#   otherwise   -> N - d steps of (West, South), the shorter way round
+# loadN() returns the preset for world size N (the getter indexes with ws).
+# It is a tuple indexed by the delta d (0 .. ws - 1). Each entry is a tuple of
+# steps, and each step is a pair of directions:
+#   d <= ws // 2 -> d steps of (East, North)
+#   otherwise    -> ws - d steps of (West, South), the shorter way round
 #   These tuples are the actual outputs from the compute_delta_presets() just converted to tuples.
+# Every pair is the shared _MR_tuple / _MS_tuple, so nothing is rebuilt per step.
+# The loaders are defined (as globals) by load_preset_loaders() the first time a preset is requested.
 # Loaders run once per world size (see get_delta_moves_preset below).
-# afterwards the loader is replaced by the tuple it returned or is it?
+# afterwards the tuple is cached in _universal_delta_moves_list and _loaded_presets_state marks it.
 
-def load0():
-	return "lol, why you need this util with these world sizes?"
+def load_preset_loaders():
+	global _universal_delta_moves_loaders
+	global _loaded_presets_state
+	global _universal_delta_moves_list
+	global _preset_loaders_isloaded
+	global load0
+	global load1
+	global load2
+	global load3
+	global load4
+	global load5
+	global load6
+	global load7
+	global load8
+	global load9
+	global load10
+	global load11
+	global load12
+	global load13
+	global load14
+	global load15
+	global load16
+	global load17
+	global load18
+	global load19
+	global load20
+	global load21
+	global load22
+	global load23
+	global load24
+	global load25
+	global load26
+	global load27
+	global load28
+	global load29
+	global load30
+	global load31
+	global load32
 
-def load1():
-	return "lol, why you need this util with these world sizes?"
+	def load0():
+		return "lol, why you need this util with these world sizes?"
 
-def load2():
-	return "lol, why you need this util with these world sizes?"
+	def load1():
+		return "lol, why you need this util with these world sizes?"
 
-def load3():
-	return (
-		(),
-		((East, North),),
-		((West, South),),
+	def load2():
+		return "lol, why you need this util with these world sizes?"
+
+	def load3():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MS_tuple,),
+		)
+
+	def load4():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MS_tuple,),
+		)
+
+	def load5():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load6():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load7():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load8():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load9():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load10():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load11():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load12():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load13():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load14():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load15():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load16():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load17():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load18():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load19():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load20():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load21():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load22():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load23():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load24():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load25():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load26():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load27():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load28():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load29():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load30():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load31():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	def load32():
+		return (
+			(),
+			(_MR_tuple,),
+			(_MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple, _MR_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple, _MS_tuple),
+			(_MS_tuple, _MS_tuple),
+			(_MS_tuple,),
+		)
+
+	_universal_delta_moves_loaders = (
+		load0, load1, load2, load3, load4, load5, load6, load7,
+		load8, load9, load10, load11, load12, load13, load14, load15,
+		load16, load17, load18, load19, load20, load21, load22, load23,
+		load24, load25, load26, load27, load28, load29, load30, load31,
+		load32,
 	)
 
-def load4():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((West, South),),
-	)
+	_loaded_presets_state = [
+		False, False, False, False, False, False, False, False,
+		False, False, False, False, False, False, False, False,
+		False, False, False, False, False, False, False, False,
+		False, False, False, False, False, False, False, False,
+		False,
+	]
 
-def load5():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
+	_universal_delta_moves_list = [
+		None, None, None, None, None, None, None, None,
+		None, None, None, None, None, None, None, None,
+		None, None, None, None, None, None, None, None,
+		None, None, None, None, None, None, None, None,
+		None,
+	]
 
-def load6():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load7():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load8():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load9():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load10():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load11():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load12():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load13():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load14():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load15():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load16():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load17():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load18():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load19():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load20():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load21():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load22():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load23():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load24():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load25():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load26():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load27():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load28():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load29():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load30():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
-
-def load31():
-	return (
-		(),
-		((East, North),),
-		((East, North), (East, North)),
-		((East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North), (East, North)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South), (West, South)),
-		((West, South), (West, South), (West, South)),
-		((West, South), (West, South)),
-		((West, South),),
-	)
+	_preset_loaders_isloaded = True
 
 # =====================================================================
 #						Presets Catcher
 #		  load & return the delta_moves preset dependingly
 # =====================================================================
-_loaded_presets_state = [
-	False, False, False, False, False, False, False, False,
-	False, False, False, False, False, False, False, False,
-	False, False, False, False, False, False, False, False,
-	False, False, False, False, False, False, False, False,
-]
-
-_universal_delta_moves_loaders = (
-	load0, load1, load2, load3, load4, load5, load6, load7,
-	load8, load9, load10, load11, load12, load13, load14, load15,
-	load16, load17, load18, load19, load20, load21, load22, load23,
-	load24, load25, load26, load27, load28, load29, load30, load31,
-)
-
-_universal_delta_moves_list = [
-	None, None, None, None, None, None, None, None,
-	None, None, None, None, None, None, None, None,
-	None, None, None, None, None, None, None, None,
-	None, None, None, None, None, None, None, None,
-]
-
+# All the precomputed compoments will be initialised by load_preset_loaders().
+# This is the recomended function to call for getting preset, and is the default hard-coded in m_cache request_ws_update().
 def get_delta_moves_preset(for_world_size = get_world_size()):
-	ws = for_world_size - 1
+	if not _preset_loaders_isloaded:
+		load_preset_loaders()
+
+	ws = for_world_size
 	if not _loaded_presets_state[ws]:
 		loader_func = _universal_delta_moves_loaders[ws]
 		_universal_delta_moves_list[ws] = loader_func()
