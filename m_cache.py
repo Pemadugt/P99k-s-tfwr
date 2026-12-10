@@ -18,7 +18,7 @@
 #															last updated by pemadugt99k on 9/12/26 (DD/MM/YY)
 
 # Dependency
-from m_cache_presets import compute_delta_presets
+from m_cache_presets import get_delta_moves_preset
 
 # Module local-Cache
 _ws 		  = "Uninitialised"
@@ -161,5 +161,5 @@ def request_ws_update(new_ws = get_world_size()):
 	global _delta_moves
 	_ws = new_ws
 	_half = _ws // 2
-	_delta_moves = compute_delta_presets(_ws, _half)
+	_delta_moves = get_delta_moves_preset(_ws)
 	return _half # Free return
