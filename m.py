@@ -1,5 +1,5 @@
 # =====================================================================
-#							   A non-caching version of m_cache
+#				A non-caching version of m_cache
 #          Computes the path directly every move call.
 #        Same in usage - implementation, performance differs.
 # =====================================================================
