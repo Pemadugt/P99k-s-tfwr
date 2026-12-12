@@ -1,0 +1,437 @@
+# m_cache guide for The Farmer Was Replaced
+
+m_cache turns wrap-around movement into a table lookup, so `move_to` costs 6 to 8 ticks of logic plus 200 per step. This guide covers setup, every function, custom per-step operations and advanced patterns. It describes the code last updated on 10 December 2026.
+
+## Setup
+
+Setup takes two steps, and the file names must match exactly because `m_cache` imports `m_cache_presets` by name.
+
+1. In The Farmer Was Replaced, create two code files named `m_cache` and `m_cache_presets`.
+2. Paste the matching code into each file. The source lives in this repository as `m_cache.py` and `m_cache_presets.py`.
+
+| File | Role | Do you import it? |
+| --- | --- | --- |
+| `m_cache` | The main module: movement, distance and offset functions | Yes, this is the only import you need |
+| `m_cache_presets` | Dependency: stores or computes the move tables for each world size | No, `m_cache` loads it for you |
+
+The module supports world sizes from 3 to 32, so keep the farm at 3 or larger.
+
+## Using m_cache in your code
+
+Import everything from `m_cache`, then tell the module the world size with `request_ws_update()` before the first move.
+
+```python
+from m_cache import *   # all public features, including request_ws_update()
+
+ws = get_world_size()
+half_of_ws = request_ws_update(ws)   # returns ws // 2
+
+move_to(2, 1)     # shortest wrap-around route to tile (2, 1)
+```
+
+`request_ws_update(new_ws)` stores the world size, computes `ws // 2`, and loads the move table for that size. It returns `ws // 2` at no extra cost, which is handy when you need the largest possible distance on one axis. Called with no argument, it reads `get_world_size()` itself.
+
+Two rules keep the module working:
+
+- Call `request_ws_update()` once at the start of your program. Until you do, the module's internal cache holds placeholder text, and moves, distances and offsets will misbehave.
+- Call it again whenever the world size changes, for example after a reset or when you run simulations with a different farm size.
+
+The first request for a given world size loads its table once. Later requests for the same size reuse the stored table, so switching back and forth between sizes is cheap.
+
+## Function reference
+
+Every moving function takes the shortest way around the wrapping farm. Tick costs below are taken from the comments in the source; each `move()` adds its own 200 ticks on top.
+
+| Function | What it does | Logic cost |
+| --- | --- | --- |
+| `move_to(to_x, to_y, from_x, from_y)` | Moves along x, then along y, to a tile | 6 ticks with all arguments, 8 with the defaults |
+| `move_x(to_x, from_x)` | Moves along x only | about 3 ticks |
+| `move_y(to_y, from_y)` | Moves along y only | about 3 ticks |
+| `get_axis_distance(from_a, to_b)` | Number of moves between two coordinates on one axis | 3 ticks |
+| `get_distance(x_tile2, y_tile2, x_tile1, y_tile1)` | Number of moves between two tiles (x plus y) | 7 ticks with all arguments |
+| `get_x_axis_by_offset(offset, from_x)` | The x coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
+| `get_y_axis_by_offset(offset, from_y)` | The y coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
+| `get_coordinate_by_offset(offset_x, offset_y, from_x, from_y)` | Both coordinates after an offset, as `(x, y)` | 4 to 6 ticks |
+| `request_ws_update(new_ws)` | Tells the module the world size, returns `ws // 2` | free return |
+| `enable_no_operation()` | Turns the per-step operation off (the default) | 1 tick |
+
+When `from_x` and `from_y` are left out, they default to the drone's current position, and reading the position adds its own tick cost. Passing them yourself is the cheaper form.
+
+Four details about calling these functions:
+
+- Coordinates must be between `0` and `ws - 1`. m_cache does not reliably wrap out-of-range targets: `move_to(10, 4)` fails on a 6-wide farm. Use the offset functions to compute wrapped coordinates.
+- The defaults rely on a game rule: default values are evaluated on every call, not once at definition as in standard Python. Do not rewrite them to `None` checks.
+- The game has no named arguments, so pass `from_x` and `from_y` by position: `move_to(5, 7, x, y)`.
+- `from_x` and `from_y` must be where the drone really is. m_cache moves by the difference between the two points, so a stale value lands you on the wrong tile.
+
+### Moving
+
+```python
+move_to(5, 7)             # from the drone's current tile
+move_to(5, 7, 0, 0)       # you say the drone is at (0, 0): no get_pos_x() and get_pos_y() calls which saves 2 ticks
+
+move_x(3)                 # horizontal only to the target x
+move_x(3, 0)              # assumes the drone's current x is 0 so it saves a get_pos call
+
+move_y(6)                 # vertical only to the target y
+move_y(6, 0)              # same like move_x(3, 0)
+```
+
+`move_to` always travels along x first and then along y, so the path is an L shape. This matters when you use a custom operation, because the operation runs on every tile along that path. To go y first, call `move_y` and then `move_x` yourself.
+
+
+### Distances
+
+```python
+get_axis_distance(1, 7)        # 2 on an 8x8 farm: 1 -> 0 -> 7 is shorter than 6 steps east
+get_distance(1, 1, 0, 0)       # 2
+get_distance(4, 4)             # distance from the drone to (4, 4)
+```
+
+The two functions list their arguments in different orders: `get_axis_distance` takes the start first, `get_distance` takes the target tile first and the start tile second. The result is the same in either direction, so mixing them up does not change the number.
+
+When the gap is exactly half the world on an even-sized farm, both ways around are equally long, and the module goes East or North.
+
+### Offsets
+
+```python
+get_x_axis_by_offset(-1, 0)             # 7 on an 8-wide farm (west of x=0 wraps)
+get_coordinate_by_offset(2, -3, 7, 1)   # (1, 6): two east, three south from (7, 1)
+```
+
+Positive offsets mean East and North, negative offsets mean West and South. The functions only compute the coordinate; they do not move the drone. Offsets use the stored world size, so `request_ws_update()` must have run first.
+
+## Custom operations
+
+A custom operation is code that `move_x`, `move_y` and `move_to` run after every single step, so work happens on each tile the drone passes through.
+
+The operation runs on every tile you arrive on, including the target tile, but not on the tile you start from. By default it does nothing.
+
+To add a custom operation, write it inside `m_cache` itself, following the rules below.
+
+### Rules that keep it free
+
+- Define the operation with `def` inside an `enable_*` function. That makes it a static function, so calling it costs 0 ticks.
+- Never assign a function to a variable and call that variable. It would make each call dynamic, at 1 tick per step.
+- Switching operations costs 1 tick, which is the `def` itself.
+- Write your `enable_*` functions inside `m_cache` itself. They set the module's own `_operation`, so a function defined in your main script cannot replace it.
+- Name them `enable_something` without a leading underscore, so `from m_cache import *` picks them up.
+
+### Template
+
+```python
+def enable_my_operation():
+    global _operation
+    def _operation():
+        # your code here
+        pass
+```
+
+Use it like this, and always switch back so the next `move_to` does not repeat the work:
+
+```python
+from m_cache import *
+
+ws = get_world_size()
+request_ws_update(ws)
+
+enable_my_operation()
+move_to(x, y, from_x, from_y)   # runs your operation on every step
+enable_no_operation()
+```
+
+### Example: harvest whatever is ready
+
+```python
+def enable_harvest_operation():
+    global _operation
+    def _operation():
+        if can_harvest():
+            harvest()
+```
+
+### Example: steer an operation with a global
+
+Reading and assigning globals is free, so an operation can change behavior through a variable you set before the moves. Add a small setter next to the operation, because your main script cannot reach the module's private variables directly.
+
+```python
+_crop = Entities.Bush
+
+def set_crop(entity):
+    global _crop
+    _crop = entity
+
+def enable_replant_operation():
+    global _operation
+    def _operation():
+        if can_harvest():
+            harvest()
+        plant(_crop)
+```
+
+Every check inside an operation is paid on every step. When two jobs need different checks, write two small `enable_*` functions rather than one operation that branches on a mode variable.
+
+## Use cases
+
+m_cache pays off when the drone **jumps between scattered tiles**, where the shortest wrap-around route saves whole moves at 200 ticks each.
+
+| Job | Use |
+| --- | --- |
+| Sweep every tile | Plain `move()` |
+| Jump to specific tiles | `move_to` |
+| Maze | Your own pathfinding, because m_cache ignores walls |
+| Dinosaur hat on | Plain `move()`, because the farm does not wrap while you wear it |
+
+A full sweep needs no util. It works from any starting tile:
+
+```python
+for x in range(ws):
+    for y in range(ws):
+        # work on the tile here
+        move(North)
+    move(East)
+```
+
+The examples below assume `from m_cache import *`, `ws = get_world_size()` and `request_ws_update(ws)` have already run, and that you have unlocked what they plant.
+
+### Polyculture: plant the companion and come back
+
+A companion is up to 3 moves away, possibly across an edge. Remember where you are, make the round trip, then harvest.
+
+```python
+def plant_companion(crop):
+    harvest()   # clear whatever is there
+    needs_soil = crop == Entities.Carrot
+    on_soil = get_ground_type() == Grounds.Soil
+    if needs_soil != on_soil:
+        till()
+    plant(crop)
+
+def serve_companion():
+    companion = get_companion()
+    if companion == None:
+        return
+    crop, (cx, cy) = companion
+    x = get_pos_x()
+    y = get_pos_y()
+    move_to(cx, cy, x, y)
+    plant_companion(crop)
+    move_to(x, y, cx, cy)
+
+plant(Entities.Bush)
+serve_companion()
+while not can_harvest():
+    pass
+harvest()
+```
+
+### Sunflowers: harvest the most petals first
+
+With at least 10 sunflowers on the farm, harvesting the one with the most petals gives a bonus. Plant with a plain sweep, group the tiles by petal count (7 to 15), then jump between them from the top down.
+
+```python
+def plant_sunflowers():
+    by_petals = []
+    for i in range(16):
+        by_petals.append([])
+    for i in range(ws):
+        for j in range(ws):
+            if get_ground_type() != Grounds.Soil:
+                till()
+            plant(Entities.Sunflower)
+            by_petals[measure()].append((get_pos_x(), get_pos_y()))
+            move(North)
+        move(East)
+    return by_petals
+
+def nearest_index(spots, x, y):
+    best = 0
+    best_d = get_distance(spots[0][0], spots[0][1], x, y)
+    for i in range(1, len(spots)):
+        d = get_distance(spots[i][0], spots[i][1], x, y)
+        if d < best_d:
+            best_d = d
+            best = i
+    return best
+
+def harvest_sunflowers(by_petals):
+    x = get_pos_x()
+    y = get_pos_y()
+    for petals in range(15, 6, -1):
+        spots = by_petals[petals]
+        while len(spots) > 0:
+            tx, ty = spots.pop(nearest_index(spots, x, y))
+            move_to(tx, ty, x, y)
+            x = tx
+            y = ty
+            while not can_harvest():
+                pass
+            harvest()
+
+harvest_sunflowers(plant_sunflowers())
+```
+
+Every comparison in `nearest_index` costs ticks too. It helps while the lists are short; if it costs more than the moves it saves, loop over `spots` in order instead.
+
+### Pumpkins: revisit only the unfinished tiles
+
+Some pumpkins die when they finish growing. After one planting sweep, keep a list of unconfirmed tiles and jump only to those.
+
+```python
+todo = []
+for i in range(ws):
+    for j in range(ws):
+        if get_ground_type() != Grounds.Soil:
+            till()
+        plant(Entities.Pumpkin)
+        todo.append((get_pos_x(), get_pos_y()))
+        move(North)
+    move(East)
+
+x = get_pos_x()
+y = get_pos_y()
+while len(todo) > 0:
+    unfinished = []
+    for tx, ty in todo:
+        move_to(tx, ty, x, y)
+        x = tx
+        y = ty
+        if not can_harvest():
+            plant(Entities.Pumpkin)   # replaces a dead one
+            unfinished.append((tx, ty))
+    todo = unfinished
+
+harvest()
+```
+
+### Water on the way to a target
+
+A custom operation turns travel into work. Add this one to `m_cache`:
+
+```python
+def enable_water_operation():
+    global _operation
+    def _operation():
+        if get_water() < 0.5:
+            use_item(Items.Water)
+```
+
+Then switch it on only for the trips that need it. It skips the tile you start on.
+
+```python
+enable_water_operation()
+move_to(3, 4)
+enable_no_operation()
+```
+
+### Multiple drones: send each one to its column
+
+Each spawned drone gets its own copy of your globals, including the loaded move table and the value of `column` at spawn time. Call `request_ws_update()` once before spawning. Drones cannot report back through globals.
+
+```python
+column = 0
+
+def work_column():
+    move_to(column, 0)
+    for i in range(ws):
+        if can_harvest():
+            harvest()
+        move(North)
+
+for i in range(ws):
+    column = i
+    if not spawn_drone(work_column):
+        work_column()   # no free drone, so do it yourself
+```
+
+## Advanced: tick budget and internals
+
+Each step costs 200 ticks in `move()`, while m_cache's own routing logic costs 6 to 8 ticks per `move_to`, so the savings come from fewer wasted reads and fewer steps, not from shaving the lookup.
+
+### Keeping the tick count down
+
+- Pass `from_x` and `from_y` whenever you already know where the drone is. This saves the position reads.
+- Read `get_pos_x()` and `get_pos_y()` once per decision, then reuse the values in `get_distance` and `get_coordinate_by_offset` calls.
+- Keep operations small. They run on every step, so each check inside one is paid per tile.
+- Keep switching to a minimum: each `enable_*` call costs 1 tick for its `def`, so group moves that share an operation.
+- Choose the axis order yourself when it matters: `move_to` goes x first, then y.
+
+### How the move tables work
+
+For each world size there is one table, a tuple indexed by the delta between target and current coordinate. Each entry is a tuple of steps, and each step is a pair of directions.
+
+- When the delta is `ws // 2` or smaller, the entry is that many steps of `(East, North)`.
+- Otherwise the entry is `ws - delta` steps of `(West, South)`, the shorter way round.
+- `move_x` reads the first direction of each pair and `move_y` reads the second.
+- Negative deltas use Python's negative indexing: index `-k` is the same slot as `ws - k`, which is exactly the wrap-around.
+- The length of an entry is the distance, which is why `get_axis_distance` is just a `len()`.
+
+Example for an 8-wide farm:
+
+| Delta (target minus current) | Slot used | Moves |
+| --- | --- | --- |
+| 0 | 0 | none |
+| 3 | 3 | 3 East |
+| 4 | 4 | 4 East (a tie goes East or North) |
+| 5 | 5 | 3 West |
+| 7 | 7 | 1 West |
+| -3 | 5 | 3 West |
+| -7 | 1 | 1 East |
+
+Every step reuses the same shared direction pair, `(East, North)` or `(West, South)`, so nothing is built per step.
+
+### Loading and caching
+
+`request_ws_update()` asks `m_cache_presets` for the table through `get_delta_moves_preset(ws)`. The first request sets up the loaders, the first request for each size runs that size's loader once, and the result is stored. Sizes 3 to 32 have embedded tables. Sizes 0 to 2 return a placeholder message instead of a table.
+
+### Writing your own inline loops
+
+The pair layout lets you merge both axes into a single loop when both deltas are equal, which walks a diagonal staircase with one lookup.
+
+```python
+from m_cache_presets import get_delta_moves_preset
+
+moves = get_delta_moves_preset(ws)
+
+# Diagonal: the same delta on both axes
+for dx, dy in moves[d]:
+    move(dx)
+    move(dy)
+
+# One axis with your own per-step code
+for dx, _ in moves[to_x - from_x]:
+    move(dx)
+    # custom code here
+```
+
+### Generating tables at run time
+
+`compute_delta_presets(ws, half)` in `m_cache_presets` builds the same kind of table from two small component tables, and it is how the embedded presets were produced. `m_cache` does not call it. The embedded tables stop at size 32 and the component tables hold up to 16 steps per direction, so a larger farm needs both extended.
+
+## Troubleshooting and FAQ
+
+Most problems come from a handful of causes, listed here with their fixes.
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Import error naming `m_cache_presets` | The second file has a different name | Name it exactly `m_cache_presets` |
+| Moves go wrong, error messages, odd distances | `request_ws_update()` never ran, or the world size changed since | Call `request_ws_update(get_world_size())` first, and again after any size change |
+| Nonsense results on a tiny farm | request_ws_update(ws) is called with ws smaller than 3 | Use sizes 3 to 32 |
+| Drone stops short or goes the wrong way in a maze or with the dinosaur hat | m_cache assumes an open, wrapping farm and does not check what `move()` returns | Use plain `move()` there |
+| List index error during a move | A coordinate is outside `0` to `ws - 1`, or the world size is out of date | Check the target, and call `request_ws_update()` after size changes |
+| Drone ends on the wrong tile | `from_x` or `from_y` is out of date | Update them after every move, or leave them out |
+| Custom operation never runs | The `enable_*` function is not in `m_cache`, or it was not called before the move | Define it in `m_cache` and call it right before `move_to` |
+| Operation keeps running on later moves | It was never switched off | Call `enable_no_operation()` after the moves |
+| Operation skipped the first tile | Operations run on arrival tiles only | Handle the starting tile yourself |
+| More ticks than expected | The operation is stored in a variable, or positions are read on every call | Define it with `def` inside `enable_*`, and pass `from_x` and `from_y` |
+| `move_to(...)` of zero distance does nothing | There are no steps to take, so no operation runs | Expected behavior |
+
+### FAQ
+
+| Question | Answer |
+| --- | --- |
+| When will this become outdated? | When the game gets non-square fields. The direction logic depends on the properties of a square. |
+| Was AI used to build it? | Yes. AI generated the embedded presets, because I'm too lazy to write a program to do that. |
+| Do I import `m_cache_presets` myself? | No. Import `m_cache`; it loads its dependency. |
+| Which world sizes work? | Anything from 3 to 32, on square fields. |
+| I found an issue or have a suggestion. | DM me on Discord: pemadugt99k. Be respectful! |
