@@ -44,6 +44,7 @@ Every moving function takes the shortest way around the wrapping farm. Tick cost
 
 | Function | What it does | Logic cost |
 | --- | --- | --- |
+| `enable_no_operation()` | Turns the per-step operation off (the default) | 1 tick |
 | `move_to(to_x, to_y, from_x, from_y)` | Moves along x, then along y, to a tile | 6 ticks with all arguments, 8 with the defaults |
 | `move_x(to_x, from_x)` | Moves along x only | about 3 ticks |
 | `move_y(to_y, from_y)` | Moves along y only | about 3 ticks |
@@ -52,8 +53,7 @@ Every moving function takes the shortest way around the wrapping farm. Tick cost
 | `get_x_axis_by_offset(offset, from_x)` | The x coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
 | `get_y_axis_by_offset(offset, from_y)` | The y coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
 | `get_coordinate_by_offset(offset_x, offset_y, from_x, from_y)` | Both coordinates after an offset, as `(x, y)` | 4 to 6 ticks |
-| `request_ws_update(new_ws)` | Tells the module the world size, returns `ws // 2` | free return |
-| `enable_no_operation()` | Turns the per-step operation off (the default) | 1 tick |
+| `request_ws_update(new_ws)` | Tells the module the world size, returns `ws // 2` | cost is complicated and depends on many factors. See **[BENCHMARK.md](BENCHMARK.md)** |
 
 When `from_x` and `from_y` are left out, they default to the drone's current position, and reading the position adds its own tick cost. Passing them yourself is the cheaper form.
 
