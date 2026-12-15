@@ -5,6 +5,10 @@
 # loads are really cold. It changes the world size, which clears the farm.
 # Copy every printed line back for BENCHMARK.md.
 #
+# m_snake imports m_snake_presets lazily, so this file must not import it
+# before the cold measurement. The first timed call below pays for the import,
+# the loader setup and the first preset.
+#
 # Columns of each RESULT line:
 #	size, method, first_get, second_get, loop, sweep
 #	-> first_get  : ticks to obtain the path the first time.
@@ -13,10 +17,11 @@
 #					doesn't move, so only the logic is counted.
 #	-> sweep      : the same walk with real moves.
 # "plain" is two nested loops with no stored path, so it has no get cost.
+# "flat" goes through m_snake.get_snake_preset(), so its get cost includes the
+# wrapper's check. The cold start uses (South, West, 3), a preset the rows
+# below don't ask for, so their first_get stays a first load.
 
 from m_snake import *
-from m_snake_presets import get_snake_preset
-from m_snake_presets import load_snake_loaders
 
 SIZES = (3, 4, 6, 8, 12, 16, 22, 32)
 
@@ -85,9 +90,28 @@ quick_print("measurement overhead:", overhead)
 quick_print("Items.Power:", num_items(Items.Power))
 quick_print("Unlocks.Speed:", num_unlocked(Unlocks.Speed))
 
+# Cold start: the first get_snake_preset() call of the run, which includes
+# importing m_snake_presets, defining the loaders and loading this preset.
+start = get_tick_count()
+path = get_snake_preset(South, West, 3)
+quick_print("cold first get_snake_preset (import + loaders + load):", get_tick_count() - start - overhead)
+
+start = get_tick_count()
+path = get_snake_preset(South, West, 3)
+quick_print("same call again (cached):", get_tick_count() - start - overhead)
+
+# Isolate the loader setup now that the module is imported. This redefines
+# the loaders but keeps the presets already cached.
+from m_snake_presets import load_snake_loaders
+from m_snake_presets import get_computed_snake_presets
+
 start = get_tick_count()
 load_snake_loaders()
 quick_print("load_snake_loaders (once per run):", get_tick_count() - start - overhead)
+
+start = get_tick_count()
+path = get_computed_snake_presets(South, West, 3)
+quick_print("get_computed_snake_presets cached, no wrapper:", get_tick_count() - start - overhead)
 
 def report(ws, name, first_get, second_get, loop, sweep):
 	quick_print("RESULT", ws, name, first_get, second_get, loop, sweep)

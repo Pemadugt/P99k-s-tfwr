@@ -2,6 +2,8 @@
 
 Measured in the game with [`benchmark_m_snake.py`](benchmark_m_snake.py). All figures are ticks.
 
+> **These figures predate two changes** to `m_snake`: the short direction names in `m_snake_presets`, and the lazy import in `get_snake_preset`. The short names shouldn't change ticks, since reading a global is free, but they haven't been re-measured. The lazy import adds a check to every `get_snake_preset` call (about 1 tick by the game's cost rules) and a one-time import on the first call. The tables below come from the earlier version, which imported the presets directly. Run the updated benchmark to get the new figures; it prints the cold-start cost and the wrapper cost.
+
 ## Summary
 
 - A move costs 200 ticks, and every real sweep measured exactly `moves * 200 + loop`.

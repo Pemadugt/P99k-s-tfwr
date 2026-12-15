@@ -6,7 +6,7 @@
 #   flat direction lists, run-length pairs and a 3-wide scan.
 #   
 # Features:
-#	-> get_snake_preset(main_dir, next_line_dir, ws)         : Embedded flat tuple, cached (m_snake_presets).
+#	-> get_snake_preset(main_dir, next_line_dir, ws)         : Embedded flat tuple, cached. Loads m_snake_presets on first call.
 #	-> compute_raw_snake_preset(ws, main_dir, next_line_dir) : Same path as a list, computed freshly every call.
 #	-> compute_snake_preset(ws, initilal_direction, next_line_dir) : (direction, count) pairs, cached.
 #	-> get_snake_scan(ws, initilal_direction, next_line_dir)       : 3 lines at a time, cached.
@@ -17,9 +17,11 @@
 #	-> Cached results are shared between calls, so don't modify them.
 
 # Dependency
-from m_snake_presets import get_snake_preset
+# m_snake_presets is not imported here. get_snake_preset() imports it on its
+# first call, so it costs nothing until you ask for an embedded preset.
 
 # Module local-Cache
+_presets_isimported = False
 _snake_runs = dict()
 _snake_scans = dict()
 
@@ -41,12 +43,23 @@ _two_sides = {
 # =====================================================================
 #							 FLAT SNAKE PATH
 # =====================================================================
-# get_snake_preset() comes from m_snake_presets:
+# get_snake_preset() returns the embedded flat tuple from m_snake_presets,
+# which it imports the first time it's called:
 #	for d in get_snake_preset(North, East):
 #		action()
 #		move(d)
 #	action()
 #
+# Costs 1 tick for the check, plus the cached lookup in m_snake_presets.
+# The first call also pays for the import and the preset loading.
+def get_snake_preset(main_dir, next_line_dir, for_world_size=get_world_size()):
+	global get_computed_snake_presets
+	global _presets_isimported
+	if not _presets_isimported:
+		from m_snake_presets import get_computed_snake_presets
+		_presets_isimported = True
+	return get_computed_snake_presets(main_dir, next_line_dir, for_world_size)
+
 # compute_raw_snake_preset() builds a new list on every call, so it's
 # yours to modify. Its cost grows with ws * ws.
 def compute_raw_snake_preset(ws, main_dir, next_line_dir):

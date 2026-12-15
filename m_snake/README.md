@@ -19,7 +19,7 @@ action()
 
 | Function | What you get |
 | --- | --- |
-| `get_snake_preset(main_dir, next_line_dir, ws)` | Embedded flat tuple of directions, cached. Sizes 0 to 32. |
+| `get_snake_preset(main_dir, next_line_dir, ws)` | Embedded flat tuple of directions, cached. Sizes 0 to 32. Loads `m_snake_presets` on its first call. |
 | `compute_raw_snake_preset(ws, main_dir, next_line_dir)` | The same path as a new list, computed on every call. |
 | `compute_snake_preset(ws, initilal_direction, next_line_dir)` | The same path as `(direction, count)` pairs, cached. |
 | `get_snake_scan(ws, initilal_direction, next_line_dir)` | A shorter path for actions that can also read the two side tiles, cached. |
@@ -39,7 +39,7 @@ Moving dominates: at size 32 the full-path methods are within 0.6% of each other
 ## Files
 
 - [`m_snake.py`](m_snake.py): the module you import.
-- [`m_snake_presets.py`](m_snake_presets.py): embedded flat paths (about 633 KB).
+- [`m_snake_presets.py`](m_snake_presets.py): embedded flat paths (about 313 KB). `m_snake` imports it the first time you call `get_snake_preset`.
 - [`test_m_snake.py`](test_m_snake.py): in-game correctness test.
 - [`benchmark_m_snake.py`](benchmark_m_snake.py): in-game tick benchmark.
 - [`GUIDE.md`](GUIDE.md): how to use every function.

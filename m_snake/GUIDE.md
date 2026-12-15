@@ -3,7 +3,7 @@
 ## Setup
 
 1. In the game, create two code files named exactly `m_snake` and `m_snake_presets`.
-2. Paste in the matching code. `m_snake_presets` is large (about 633 KB).
+2. Paste in the matching code. `m_snake_presets` is large (about 313 KB). If you never call `get_snake_preset`, you can leave it out.
 3. Import `m_snake` in your script:
 
 ```python
@@ -56,7 +56,9 @@ action()
 ```
 
 - Sizes 0 to 32. Sizes 0 and 1 give an empty tuple.
-- Each preset is built on first request and then reused.
+- The first call imports `m_snake_presets` (inside the function, so nothing is loaded before then). The first request for each preset builds it, and later requests reuse it.
+- Every call afterwards costs about 1 extra tick for the "already imported" check.
+- The function that does the work is `get_computed_snake_presets` in `m_snake_presets`. `m_snake` keeps the name `get_snake_preset`, so your scripts don't change.
 - A pair that isn't perpendicular returns `None` for sizes 2 and up.
 
 ## `compute_raw_snake_preset(ws, main_dir, next_line_dir)`
@@ -156,15 +158,19 @@ quick_print(num_items(Items.Power))
 quick_print(num_unlocked(Unlocks.Speed))
 ```
 
+## Names that `m_snake_presets` defines
+
+To keep the file small, `m_snake_presets` stores directions as the short names `n`, `s`, `e` and `w` (North, South, East, West). If your script uses those names for its own variables and the game shares globals between files, check that they don't collide. The collision can only happen after the first `get_snake_preset` call, since that is when the file loads.
+
 ## Using multiple drones
 
-Load the path **before** spawning, so each new drone gets a copy and doesn't pay to build it again. Cached paths shouldn't be modified.
+Call `get_snake_preset` **before** spawning, so the import and the path are ready and each new drone gets a copy instead of paying for them again. Cached paths shouldn't be modified.
 
 ## Troubleshooting
 
 | Problem | Likely cause |
 | --- | --- |
-| Import error | A file isn't named `m_snake` or `m_snake_presets` |
+| Import error on the first `get_snake_preset` call | `m_snake_presets` is missing or isn't named exactly that |
 | Loop fails on `None` | The two directions aren't perpendicular |
 | Error for a size above 32 | The embedded presets stop at 32 |
 | One tile is skipped | The `action()` after the loop is missing |
