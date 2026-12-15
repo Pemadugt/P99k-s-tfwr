@@ -12,6 +12,7 @@ PAIRS = (
 	(North, East), (North, West), (South, East), (South, West),
 	(East, North), (East, South), (West, North), (West, South)
 )
+OPPOSITE = {North: South, South: North, East: West, West: East}
 STEP_X = {North: 0, South: 0, East: 1, West: -1}
 STEP_Y = {North: 1, South: -1, East: 0, West: 0}
 
@@ -57,6 +58,15 @@ def visits_all(path, ws):
 		seen.add((x, y))
 	return len(seen) == ws * ws
 
+# The tile the drone ends on after walking the path from (0, 0).
+def end_tile(path, ws):
+	x = 0
+	y = 0
+	for d in path:
+		x = (x + STEP_X[d]) % ws
+		y = (y + STEP_Y[d]) % ws
+	return (x, y)
+
 # True if the lines of the scan, plus one tile on each side, reach every tile.
 def scan_reaches_all(scan, ws):
 	seen = set()
@@ -92,6 +102,18 @@ for ws in SIZES:
 			check(same(flat, raw), "flat == raw", main_dir, next_line_dir, ws)
 		check(same(expand_runs(runs), raw), "runs == raw", main_dir, next_line_dir, ws)
 		check(scan_reaches_all(scan, ws), "scan coverage", main_dir, next_line_dir, ws)
+		
+		if ws >= 3:
+			# Getting back to the start: walk home, or sweep the opposite way.
+			if ws % 2 == 0:
+				way_home = (next_line_dir,)
+			else:
+				way_home = (next_line_dir, main_dir)
+			x, y = end_tile(list(raw) + list(way_home), ws)
+			check(x == 0 and y == 0, "way home", main_dir, next_line_dir, ws)
+			back = compute_raw_snake_preset(ws, OPPOSITE[main_dir], OPPOSITE[next_line_dir])
+			x, y = end_tile(list(raw) + list(back), ws)
+			check(x == 0 and y == 0, "ping-pong", main_dir, next_line_dir, ws)
 		
 		check(same(get_snake_preset(main_dir, next_line_dir, ws), flat), "flat cached", main_dir, next_line_dir, ws)
 		check(len(compute_snake_preset(ws, main_dir, next_line_dir)) == len(runs), "runs cached", main_dir, next_line_dir, ws)

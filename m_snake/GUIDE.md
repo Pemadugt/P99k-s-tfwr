@@ -32,7 +32,7 @@ The field wraps around, so the path covers every tile from any starting tile.
 | Even | `move(next_line_dir)` |
 | Odd | `move(next_line_dir)`, then `move(main_dir)` |
 
-You don't need to go back before sweeping again.
+You don't need to go back before sweeping again. See [Getting back to the starting tile](#getting-back-to-the-starting-tile) for the code, and for a way to skip the walk home entirely.
 
 ## Your action
 
@@ -123,6 +123,111 @@ action()
 
 The side tiles wrap around the field, and some tiles are read more than once.
 
+## Examples
+
+### Getting back to the starting tile
+
+A path has `ws * ws - 1` moves, so it ends on the tile just before the start. The field wraps around, which makes that tile one step away on each axis it's short of.
+
+**Walk home after one sweep.** Even sizes are one step short on the next-line axis. Odd sizes are one step short on both axes. Choose the way home once, outside the loop:
+
+```python
+from m_snake import *
+
+ws = get_world_size()
+main_dir = North
+next_line_dir = East
+sweep = get_snake_preset(main_dir, next_line_dir, ws)
+
+if ws % 2 == 0:
+    way_home = (next_line_dir,)
+else:
+    way_home = (next_line_dir, main_dir)
+
+for d in sweep:
+    action()
+    move(d)
+action()
+
+for d in way_home:
+    move(d)
+```
+
+**Ping-pong, with no walk home at all.** After a sweep in `(main_dir, next_line_dir)`, a sweep in the opposite directions ends on the starting tile, for every size from 3 to 32 and all 8 direction pairs. Keep both paths and alternate:
+
+```python
+from m_snake import *
+
+forward = get_snake_preset(North, East)
+back = get_snake_preset(South, West)
+
+while True:
+    for d in forward:
+        action()
+        move(d)
+    for d in back:
+        action()
+        move(d)
+```
+
+There's no `action()` after each loop. Each sweep ends on the tile the next one starts from, and the next sweep's first `action()` already covers it, so no tile is acted on twice in a row. Over one forward-and-back cycle, every tile gets two `action()` calls except the two turnaround tiles, the starting tile and the far end of the forward sweep, which get one.
+
+**From anywhere.** If the drone has been moved off its route, `move_to(0, 0)` from `m_cache` takes the shortest way, which is one step from the end tile on even sizes and two on odd sizes.
+
+### Finding dead pumpkins with the scan
+
+Dead pumpkins stop a pumpkin field from merging into a giant pumpkin, and they have to be replanted. A drone standing on a tile can see it, but `measure(direction)` also reads the neighbouring tile, so `get_snake_scan` can check the whole field while walking only about a third of it. The benchmark measured 74,285 ticks for a size-32 scan against 204,601 for a full sweep, before the cost of the `measure()` calls, about 1,100 of them at size 32.
+
+Community posts say `measure()` returns a number for a live pumpkin and `None` for a dead one. It also returns `None` for an empty tile, which is fine here, since you replant both. This hasn't been checked against the current game version, so try it on a few tiles first.
+
+```python
+from m_snake import *
+from m_cache import *
+
+ws = get_world_size()
+request_ws_update(ws)
+
+# Take the sides from the first entry and keep them for the whole scan.
+scan = get_snake_scan(ws, North, East)
+_, _, left, left_incre, right, right_incre, _ = scan[0]
+
+dead = set()
+
+def look():
+    if measure() == None:
+        dead.add((get_pos_x(), get_pos_y()))
+    if measure(left) == None:
+        dead.add(((get_pos_x() + left_incre) % ws, get_pos_y()))
+    if measure(right) == None:
+        dead.add(((get_pos_x() + right_incre) % ws, get_pos_y()))
+
+# 1. Scan the field.
+for direction, count, _, _, _, _, _ in scan:
+    for _ in range(count):
+        look()
+        move(direction)
+look()
+
+# 2. Replant what was found.
+x_from = get_pos_x()
+y_from = get_pos_y()
+for x, y in dead:
+    move_to(x, y, x_from, y_from)
+    plant(Entities.Pumpkin)
+    x_from, y_from = x, y
+```
+
+Why it's written this way:
+
+- **Static `look()`:** it's defined with `def` at the top level, so calling it costs nothing, and it reads the globals `left`, `right` and `dead` for free.
+- **Unpacking:** one line takes the two sides from the first entry, and the loop unpacks each entry into `direction` and `count`.
+- **A set:** the scan reads some tiles more than once, such as the ones the drone crosses between lines. A set keeps each dead tile once, so none is replanted twice.
+- **Position reads only when needed:** `get_pos_x()` and `get_pos_y()` run only for a tile that is dead. The `% ws` wraps a neighbour past the edge back onto the field.
+- **Passing the start tile to `move_to`:** `x_from` and `y_from` track where the drone is, which saves the two position reads `move_to` would do itself.
+- **The sides are on the x axis** because this scan's lines run North, so `left` is West and `right` is East. For lines that run East or West, the sides are on y: add `left_incre` and `right_incre` to `get_pos_y()` instead, and keep `get_pos_x()` as it is. The last item of each scan entry names the axis.
+
+A set has no useful order, so the drone may cross the field several times. For a long list, go to the nearest dead tile each time, using `get_distance` from `m_cache`.
+
 ## Speed and Power
 
 Both make the drone run faster in real time. Your code still uses the same number of ticks, so the comparisons in [BENCHMARK.md](BENCHMARK.md) still apply.
@@ -178,4 +283,4 @@ Call `get_snake_preset` **before** spawning, so the import and the path are read
 
 ## Testing
 
-Run `test_m_snake` in the game. It doesn't move the drone and should end with `PASS 616 checks`. It checks sizes 0, 1, 2, 3, 4, 6, 8, 12, 16, 22 and 32; set `SIZES = range(33)` to check all of them.
+Run `test_m_snake` in the game. It doesn't move the drone and should end with `PASS 744 checks`. It also checks both ways of getting back to the starting tile. It checks sizes 0, 1, 2, 3, 4, 6, 8, 12, 16, 22 and 32; set `SIZES = range(33)` to check all of them.
