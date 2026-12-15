@@ -86,11 +86,14 @@ for ws in SIZES:
 		scan = get_snake_scan(ws, main_dir, next_line_dir)
 		
 		check(visits_all(raw, ws), "raw coverage", main_dir, next_line_dir, ws)
-		check(same(flat, raw), "flat == raw", main_dir, next_line_dir, ws)
+		if ws < 3:
+			check(len(flat) == 0, "flat empty below size 3", main_dir, next_line_dir, ws)
+		else:
+			check(same(flat, raw), "flat == raw", main_dir, next_line_dir, ws)
 		check(same(expand_runs(runs), raw), "runs == raw", main_dir, next_line_dir, ws)
 		check(scan_reaches_all(scan, ws), "scan coverage", main_dir, next_line_dir, ws)
 		
-		check(same(get_snake_preset(main_dir, next_line_dir, ws), raw), "flat cached", main_dir, next_line_dir, ws)
+		check(same(get_snake_preset(main_dir, next_line_dir, ws), flat), "flat cached", main_dir, next_line_dir, ws)
 		check(len(compute_snake_preset(ws, main_dir, next_line_dir)) == len(runs), "runs cached", main_dir, next_line_dir, ws)
 		check(len(get_snake_scan(ws, main_dir, next_line_dir)) == len(scan), "scan cached", main_dir, next_line_dir, ws)
 	quick_print("checked size", ws)

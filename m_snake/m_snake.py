@@ -6,7 +6,7 @@
 #   flat direction lists, run-length pairs and a 3-wide scan.
 #   
 # Features:
-#	-> get_snake_preset(main_dir, next_line_dir, ws)         : Embedded flat tuple, cached. Loads m_snake_presets on first call.
+#	-> get_snake_preset(main_dir, next_line_dir, ws)         : Embedded flat tuple, cached. Loads m_snake_presets on first call. Sizes 0-2 give ().
 #	-> compute_raw_snake_preset(ws, main_dir, next_line_dir) : Same path as a list, computed freshly every call.
 #	-> compute_snake_preset(ws, initilal_direction, next_line_dir) : (direction, count) pairs, cached.
 #	-> get_snake_scan(ws, initilal_direction, next_line_dir)       : 3 lines at a time, cached.

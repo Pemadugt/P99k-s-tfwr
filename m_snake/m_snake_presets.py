@@ -10,7 +10,7 @@
 # from whichever tile the drone is on (the field wraps around).
 #	-> main_dir     : direction along each line.
 #	-> next_line_dir: direction to the next line, perpendicular to main_dir.
-#	-> ws           : 0 to 32. Sizes 0 and 1 give an empty tuple.
+#	-> ws           : 3 to 32. Sizes 0, 1 and 2 give an empty tuple.
 #
 # Usage:
 #	from m_snake import *
@@ -76,50 +76,7 @@ def load_snake_loaders():
 		return ()
 
 	def load_snake2(main_dir, next_line_dir):
-		if main_dir == n:
-			if next_line_dir == e:
-				return (
-					n, e,
-					s
-				)
-			if next_line_dir == w:
-				return (
-					n, w,
-					s
-				)
-		if main_dir == s:
-			if next_line_dir == e:
-				return (
-					s, e,
-					n
-				)
-			if next_line_dir == w:
-				return (
-					s, w,
-					n
-				)
-		if main_dir == e:
-			if next_line_dir == n:
-				return (
-					e, n,
-					w
-				)
-			if next_line_dir == s:
-				return (
-					e, s,
-					w
-				)
-		if main_dir == w:
-			if next_line_dir == n:
-				return (
-					w, n,
-					e
-				)
-			if next_line_dir == s:
-				return (
-					w, s,
-					e
-				)
+		return ()
 
 	def load_snake3(main_dir, next_line_dir):
 		if main_dir == n:

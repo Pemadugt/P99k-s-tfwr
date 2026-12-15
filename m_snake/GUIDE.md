@@ -18,8 +18,8 @@ A path has `ws * ws - 1` moves, one fewer than there are tiles. So call your act
 
 ```python
 for d in path:
-	action()
-	move(d)
+    action()
+    move(d)
 action()
 ```
 
@@ -40,8 +40,8 @@ Define it once with `def`:
 
 ```python
 def action():
-	if can_harvest():
-		harvest()
+    if can_harvest():
+        harvest()
 ```
 
 ## `get_snake_preset(main_dir, next_line_dir, ws)`
@@ -50,12 +50,12 @@ Returns a flat tuple from the embedded presets. `ws` defaults to the current wor
 
 ```python
 for d in get_snake_preset(North, East):
-	action()
-	move(d)
+    action()
+    move(d)
 action()
 ```
 
-- Sizes 0 to 32. Sizes 0 and 1 give an empty tuple.
+- Sizes 3 to 32, the sizes the game allows. Sizes 0, 1 and 2 give an empty tuple.
 - The first call imports `m_snake_presets` (inside the function, so nothing is loaded before then). The first request for each preset builds it, and later requests reuse it.
 - Every call afterwards costs about 1 extra tick for the "already imported" check.
 - The function that does the work is `get_computed_snake_presets` in `m_snake_presets`. `m_snake` keeps the name `get_snake_preset`, so your scripts don't change.
@@ -68,8 +68,8 @@ Builds the same path as a new list on every call. Use it when you want to change
 ```python
 path = compute_raw_snake_preset(get_world_size(), North, East)
 for d in path:
-	action()
-	move(d)
+    action()
+    move(d)
 action()
 ```
 
@@ -81,9 +81,9 @@ Returns the path as `(direction, count)` pairs.
 
 ```python
 for d, count in compute_snake_preset(get_world_size(), North, East):
-	for _ in range(count):
-		action()
-		move(d)
+    for _ in range(count):
+        action()
+        move(d)
 action()
 ```
 
@@ -107,15 +107,15 @@ left = scan[0][2]
 right = scan[0][4]
 
 def action():
-	here = measure()
-	on_left = measure(left)
-	on_right = measure(right)
-	# use the three values
+    here = measure()
+    on_left = measure(left)
+    on_right = measure(right)
+    # use the three values
 
 for entry in scan:
-	for _ in range(entry[1]):
-		action()
-		move(entry[0])
+    for _ in range(entry[1]):
+        action()
+        move(entry[0])
 action()
 ```
 
