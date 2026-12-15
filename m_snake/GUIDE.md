@@ -176,9 +176,9 @@ There's no `action()` after each loop. Each sweep ends on the tile the next one 
 
 ### Finding dead pumpkins with the scan
 
-Dead pumpkins stop a pumpkin field from merging into a giant pumpkin, and they have to be replanted. A drone standing on a tile can see it, but `measure(direction)` also reads the neighbouring tile, so `get_snake_scan` can check the whole field while walking only about a third of it. The benchmark measured 74,285 ticks for a size-32 scan against 204,601 for a full sweep, before the cost of the `measure()` calls, about 1,100 of them at size 32.
+Dead pumpkins stop a pumpkin field from merging into a giant pumpkin, and they have to be replanted. A drone standing on a tile can see it, but `measure(direction)` also reads the neighbouring tile, so `get_snake_scan` can check the whole field while walking only about a third of it. The benchmark measured 74,285 ticks for a size-32 scan against 204,601 for a full sweep, before the cost of the `measure()` calls, about 1,100 (with some tile repeated) of them at size 32.
 
-Community posts say `measure()` returns a number for a live pumpkin and `None` for a dead one. It also returns `None` for an empty tile, which is fine here, since you replant both. This hasn't been checked against the current game version, so try it on a few tiles first.
+`measure()` returns the id of a living pumpkin and the same id across merged pumpkins while `None` for a dead one. It also returns `None` for an empty tile, which is fine here, since you replant both.
 
 ```python
 from m_snake import *
