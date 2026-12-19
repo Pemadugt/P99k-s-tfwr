@@ -27,7 +27,7 @@ To achieve low tick count programs, these guidelines provide verified coding tri
     - [Mastering planting crops: `plant(entity)`](#mastering-planting-crops-plantentity)
     - [Watering tiles more efficiently: `use_item(item, n=1)`](#watering-tiles-more-efficiently-use_itemitem-n1)
 - [**4. Working With Immutable Precomputes**](#4-working-with-immutable-precomputes)
-    - [Precomputes are very useful, but have you stored them efficiently?](#precomputes-are-very-useful-but-have-you-stored-them-efficiently)
+    - [Precomputes are very useful, but have you stored them efficiently?](#precomputes-are-very-useful-but-have-you-them-stored-efficiently)
     - [Duplicated & nested tuple precomputes](#duplicated--nested-tuple-precomputes)
     - [Compling `for` loops and helper functions to knit everything up](#compling-for-loops-and-helper-functions-to-knit-everything-up)
 - [**5. Cutting Down Code Size While Preserving Logic**](#5-cutting-down-code-size-while-preserving-logic)
@@ -52,7 +52,7 @@ To achieve low tick count programs, these guidelines provide verified coding tri
 ```py
 # Keeps evaluating the rest statments after the first False
 if True and False and False and False: # 4 ticks
-	pass
+    pass
 ```
 
 Why does this matter for optimizing code written in the game?
@@ -338,7 +338,7 @@ A common unoptimized approach would look as follows:
 
 # A tick for the while loop check, get_ground_type() and the != operator.
 while get_ground_type() != Grounds.Clay:
-        dig()
+    dig()
 plant(Entities.Rice)
 ```
 
@@ -352,7 +352,7 @@ Instead, the optimized approach is based on the properties of `Entities.Rice` th
 
 # will automatically plant rice when the ground is clay and not occupied also exiting the loop.
 while not plant(Entities.Rice):
-  dig()
+    dig()
 ```
 Steps by step on getting minimum operations based on the nature of purpose:  
  1. Identify the purpose and its conditional requirements.
@@ -464,9 +464,9 @@ while not get_water() >= 1:
 
 # expected is limiting how many bucket to use that makes the sum of current water level and the added amount never pass its value.
 def wet(expected = 1.24, water_level=get_water()):
-	amount = min(num_items(Items.Water), (expected - water_level) // 0.25)
-	if amount > 0:
-		use_item(Items.Water, amount)
+    amount = min(num_items(Items.Water), (expected - water_level) // 0.25)
+    if amount > 0:
+	    use_item(Items.Water, amount)
 
 wet(1.24) # --> use_item(Items.Water, 4) if get_water() == 0
 
@@ -1001,7 +1001,7 @@ while num_items(Items.Carrot) < target_amount:
 initialize_uninitialize() # Off / Uninitialize
 ```
 
-This would help cutting down ticks alot when processing something several times like `process_carrot()` did, that saves an if check every time which is a tick. However, sometimes It's not worth to do so when there're only called a few times.
+This would help cutting down ticks alot when processing something several times like `process_carrot()` did, that saves an if check every time which is a tick. However, sometimes It's not worth to do so when they are only called a few times.
 
 ---
 
