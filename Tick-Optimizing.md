@@ -51,7 +51,7 @@ To achieve low tick count programs, these guidelines provide verified coding tri
 ## 1. Getting Started: Writing A Better If Statements
 ### How the game processes if statements.
 
-```py
+```python
 # Keeps evaluating the rest statments after the first False
 if True and False and False and False: # 4 ticks
     pass
@@ -79,7 +79,7 @@ When we want to evaluate multiple statements to steer the algorithm branch, the 
 <details>
 <summary>show implementation A</summary>
 
-```py
+```python
 target_pumpkin = 50000
 world_range = range(get_world_size())
 
@@ -151,7 +151,7 @@ if num_items(Items.Pumpkin) < target_pumpkin:
 <details>
 <summary>show implementation B</summary>  
 
-```py
+```python
 # Only plant carrot when current position is exactly at (5, 3) with robust statement evaluations.
 
 # Let's say we want to wait until detected crop is harvestable;
@@ -242,7 +242,7 @@ Instead of using `and` `or` boolean operators which don't have _Short-circuit ev
 ### Concluded methodology on Writing a better If statements.
 
 Not very good to use commonly in-game:
-```py
+```python
 if statement1 and statement2 and statement3 and statement4:
     action()
 
@@ -257,7 +257,7 @@ if (statement1 and statement2) or statement3 or statement4:
 #### Step by step to implement _Short-circuit evaluations_ and its variations
 
 Determine statements importance priority:
-```py
+```python
 # Most important statements - The prerequisite, usually the least common statement that can become truthy and should be evaluated first
 statement1
 # less important but still needed
@@ -268,8 +268,9 @@ statement3
 statement4
 ...
 ```
+
 Rewriting `and`'s with nested `if`'s:
-```py
+```python
 if statement1:
     if statement2:
         if statement3:
@@ -278,7 +279,7 @@ if statement1:
 ```
 
 Rewriting `or`'s boolean operator with `if` `elif`'s:
-```py
+```python
 if statement1:
     same_action() 
 elif statement2: 
@@ -295,7 +296,7 @@ elif statement4:
 
 You can combine multiple `and` and `or` boolean operators using nested `if` statements.
 
-```py
+```python
 if statement2:
     if statement3:
         if statement4:
@@ -312,7 +313,7 @@ You can also control which condition gets evaluated first by placing it in the f
 
 For example, if `statement1` is evaluated first:
 
-```py
+```python
 if statement1:
     same_action()
 elif statement2:
@@ -323,7 +324,7 @@ elif statement2:
 
 Both approaches above are logically equivalent to writing the conditions directly using Python's logical operators:
 
-```py
+```python
 if statement1 or (statement2 and statement3 and statement4):
     same_action()
 ```
@@ -339,7 +340,7 @@ This means the order of conditions can matter when you want to avoid unnecessary
 #### Alternative ways of writing if statements:
 
 Alternative baddie, musical taste or lifestyle exists and so are ways to rewrite them alternatively. We can also use `not` to write multi-conditioned if statements alternatively.
-```py
+```python
 # statement1 and statement2
 if not statement1:
     statement1_is_falsy = True
@@ -405,7 +406,7 @@ For example, your *purpose* is to look for `Grounds.Clay` by digging `dig()` str
 
 A common unoptimized approach would look as follows:
 
-```py
+```python
 # This approach is adding 2 ticks ahead to the program every time for validating dig calls.
 
 # A tick for the while loop check, get_ground_type() and the != operator.
@@ -416,7 +417,7 @@ plant(Entities.Rice)
 
 Instead, the optimized approach is based on the properties of `Entities.Rice` that needs `Grounds.Clay` to grow on and the game's built-in `plant()` feature:
 
-```py
+```python
 # plant() returns False when failed to plant Entities.Rice;
 # (costs 1 tick) which means the tile is not Grounds.Clay;
 # or is occupied but that case doesn't happen here. 
@@ -442,7 +443,7 @@ When a sequence of action is verified for behaving correctly on certain situatio
 
 For example, `Grounds.Clay` can only spawn when `y` is below `-15`. So having the first 15 `dig()`'s called when finding clay from `y = 0` is guarenteed safe to do and will never accidently remove any `Grounds.Clay` atleast in the case you have unlocked them in the game.
 
-```py
+```python
 # Clay always spawn with y <= -16 so first 15 digs doesn't need to check.
 def optimized_clay_finder_from_fresh_world():
     clear() # Resets the world and get the drone to (0, 0)
@@ -490,7 +491,7 @@ takes 200 ticks to execute if it succeeded, 1 tick otherwise.
 That means using `if not plant(entity):` covers the three failure cases as the document has mentioned. Inside the `if` block, we can implement [nested conditional statements](#1-getting-started-writing-a-better-if-statements) to optimally operate on each individual cases.
 
 A commonly used optimization approach using what `plant(entity)` returns to detect dead pumpkins for instance:
-```py
+```python
 # A section exracted from earlier articles
 for x in world_range:
     for y in world_range:
@@ -527,7 +528,7 @@ use_item(Items.Fertilizer)
 
 That second argument is especially useful for watering dry tiles:
 
-```py
+```python
 # Bad.
 while not get_water() >= 1:
     if num_items(Items.Water):
@@ -559,7 +560,7 @@ use_item(Items.Water, 4)
 <br>
 
 An example of a stored precomputed snake moving path in an 8x8 world:
-```py
+```python
 # Costs 1 + len(list) ticks to initialize
 snake8_list = [
     North,North,North,North,North,North,North,East,
@@ -605,7 +606,7 @@ Both the two `for` loops is working exactly the same. The only difference is tha
 Sometimes a flat tuple isn't enough for storing a variying amount of similar precomputes. We can once initialize every duplicated components getting it cached and reuse them everywhere in the root tuple.
 
  This example initializes duplicated tuples many times across the root tuple table which adds up ticks:
-```py
+```python
 # Bad approach
 size8_table_directions_policy = (
     (),
@@ -620,7 +621,7 @@ size8_table_directions_policy = (
 ```
 
 A better approach is to find out the pattern of duplication, initialize them only once and reuse it across the precomputes:
-```py
+```python
 # Good and better approach
 
 # Initialize and cache the duplicates
@@ -639,7 +640,7 @@ size_8_table_directions_policy = (
 )
 ```
 The code below is designed to use the corresponding table to go to anywhere on the field in the shortest path using precomputed directional table lookups:
-```py
+```python
 def move_to(destination_coordinate, from_coordinate):
     dx, dy = destination_coordinate
     fx, fy = from_coordinate
@@ -665,7 +666,7 @@ Why it's a method? - Initializing `for` loops, defining `def` both cost ticks bu
 For instance, compiling a `for` loop that moves along a precomputed path:
 
 Initialize the precomputed path once and looping over it is good, but writing out the raw `move()` calls is faster still.
-```py
+```python
 path = (North, North, East)
 world_profiles = dict()
 
@@ -689,7 +690,7 @@ def move_path_sunflower():
 ```
 
 Compiled version of the loop above:
-```py
+```python
 def move_path_sunflower():
     tile = get_pos_x(), get_pos_y()
     if not plant(Entities.Sunflower):
@@ -742,7 +743,7 @@ The compiled approach saved a `for` loop initialization cost which is a tick eve
 **Enum and builtins caching with argument binding.**
 
 Sometimes, codes, [_compiled loops_](#compling-for-loops-and-helper-functions-to-knit-everything-up) and especially precomputes are getting really large with thousands of lines freezing the game when trying to get them loaded. My solution is to simply cut down on the amount of characters used in the code still preserving some readability by shortening and caching builtins function and Enums:
-```py
+```python
 # Enum caches
 n = North
 e = East
@@ -850,7 +851,7 @@ Built-in functions having no overhead for any call is very useful.
 
 Defining a function costs 1 tick, the same price as calling a dynamic function, and it can then be called for free repeatedly. This can be done dynamically like so:
 
-```py
+```python
 def enable_watering():
     global maybe_water
     def maybe_water():
@@ -876,7 +877,7 @@ def plant_crop(crop):
 ```
 
 Avoid defining functions directly in an if statement. Make an enable function instead, and call that:
-```py
+```python
 # Bad
 if condition:
     global maybe_action
@@ -897,7 +898,7 @@ if condition:
 ### String Conversions
 
 String conversions are surprisingly cheap, and many operations take `ceil(len(str)/8)` ticks. This conveniently means that in many cases it is the exact same cost to look up a tuple as it is to convert it to a string and look that up. This is beneficial if the string can be used more than once, as the conversion cost is thus shared.
-```py
+```python
 pos = get_some_position()
 
 action = action_lookup[pos] # tuple lookup is 2 ticks
@@ -920,7 +921,7 @@ Choosing the right control flow statements in a program can become an advantage,
 
  - **Implementation framework:**
 
- ```py
+ ```python
 # A placeholder function that executes in 0 tick
 def zero_tick():
     return
@@ -946,7 +947,7 @@ if statement1 and statement2:
 ### Caching reusable data.
 
 In fact, caching reusable data is a common optimizing strategy that people are already using in ther codes, some examples could be caching a range in `for` loops:
-```py
+```python
 # Builds a dictionary map to profile every tile on the field;
 # Accessed with str-converted keys.
 ws = get_world_size()
@@ -968,7 +969,7 @@ tile_info = world_profiles[key]
 <br>
 
 Another important thing to cache is caching reusable lookups and then use data unpacking methods to minimize additional lookups because it costs ticks for each lookup.
-```py
+```python
 coordinates = [(2,3),(3,4),(5,5),(9,4)]
 
 # Not caching and unpacking reusable lookups
@@ -1000,7 +1001,7 @@ Negative indexing allows you to access sequence elements by counting backward fr
 
 Example:
 
-```py
+```python
 crops = [
     Entities.Grass,
     Entities.Bush,
@@ -1015,7 +1016,7 @@ print(crops[-3])  # Entities.Bush
 
 Using Negative Indices with Slicing:
 
-```py
+```python
 numbers = [10, 20, 30, 40, 50]
 
 print(numbers[-3:])   # [30, 40, 50]
@@ -1032,7 +1033,7 @@ print(numbers[:-1])   # [10, 20, 30, 40]
 
 Example:
 
-```py
+```python
 # Walks to the other edge of the field vertically from y = 0 without wrapping.
 
 for _ in range(get_world_size(), 1, -1):
@@ -1048,7 +1049,7 @@ You might notice that `range(get_world_size(), 1, -1)` is the same as `range(get
 You might sometimes encounter special cases when processing something for the first time needs a special treatment. The common approach is to define a variable as a flag and use `if` statements to confirm. However that `if` statement and the flag variable can be removed by learning from [function calls](#function-calls), It helps solving the problem optimally.
 
 An example of how to get a special treatment for processing for the first time:
-```py
+```python
 # Continuosly plant and harvest carrot
 
 def set_initialized():
@@ -1056,7 +1057,7 @@ def set_initialized():
     def process_carrot():
         if not can_harvest():
             if get_water() < 0.7:
-                water_buckets = nun_item(Items.Water)
+                water_buckets = num_item(Items.Water)
                 if water_buckets:
                     use_item(Items.Water, min(water_buckets, 4))
             while not can_harvest():
@@ -1089,7 +1090,7 @@ This would help cutting down ticks alot when processing something several times 
 ### Default-argument functions in-game.
 
 In Python, you can set a default-argument in a function to make it optionally take that argument or not. For instance:  
-```py
+```python
 def random_num():
     return random.randrange(1, 10)
 
@@ -1102,7 +1103,7 @@ def sum_ab(a: (int, float) = None, b: (int, float) = random_num()):
 In Python, default arguments are evaluated once when the function is defined, not every time the function is called therefore, everytime you call `sum_ab(a)` without the second argument passed, the function will sum `a` with whatever value the `random_num` returns when `sum_ab` is defined so expecting to a get summed with a new random number is a wrong instinct. However in _The Farmer Was Replaced_, default args are evaluated everytime it's called which means when moving the example above to the game calling `sum_ab(a)` will actually sum it with a fresh randomized number.
 
 A real implementation example in the game:
-```py
+```python
 # Table lookup move everywhere function
 def move_to(dx, dy, fx=get_pos_x(), fy=get_pos_y()):
     for dir_x,_ in path4_policy[dx - fx]:
@@ -1111,7 +1112,7 @@ def move_to(dx, dy, fx=get_pos_x(), fy=get_pos_y()):
         move(dir_y)
 ```
 **Note:** When defining default parameters, they must be defined on the rightmost side of all the parameters.
-```py
+```python
 # This one raises a SyntaxError because a non-default parameter follows a default parameter
 def sum_abc(a=10, b=5, c):
     return a + b + c
@@ -1124,7 +1125,7 @@ def sum_abc(a, b=10, c=5):
 ### Building a custom `wait_tick` function. 
 
 Remember that `pass` cost a tick to execute in the game? We can also use that in a `for` loop to create a function to wait for the exact tick inputted. It can be particularly useful for `spawn_drone` synchronizations. However the down side of this function is that it can only wait for a minimum amount of `2` ticks.
-```py
+```python
 # Hangs the drone for a minimum amount of 2 ticks
 def wait_tick(tick_count):
     # 1 tick for the for loop and range().
