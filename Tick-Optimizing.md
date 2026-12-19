@@ -7,44 +7,46 @@ Code writing style guidelines to reduce tick count charges. Commonly refactor co
   width="100%"
 />
 
-**Context**: In the game *The Farmer Was Replaced*, ticks are used to measure how long a program takes to execute for both efficiency measurement and competitive purposes. The runtime is not only determined by the game's `builtins` but also **how the code was written**.
+**Context / Manifesto**: In the game *The Farmer Was Replaced*, ticks are used to measure how long a program takes to execute for both efficiency measurement and competitive purposes. The runtime is not only determined by the game's `builtins` but also **how the code was written**.
 
 To achieve low tick count programs, these guidelines provide verified coding tricks to reduce the tick costs in the game through restructuring code structures, optimizing operations with good/bad examples for easy comparison along with explicit explaination.
 
 ## Content Overview
 
 - [**1. Getting Started: Writing A Better If Statements**](#1-getting-started-writing-a-better-if-statements)
-    - [How the game processes `if` statements](#how-the-game-processes-if-statements)
-    - [Implementing short-circuit evaluation by removing the `and` `or` boolean operators](#implementing-short-circuit-evaluation-by-removing-and-or-boolean-operators)
-        - [A. Traversing the field to check that all pumpkins are fully merged and ready to harvest](#a-traversing-across-the-field-to-tell-if-all-the-pumpkins-on-the-field-are-fully-merged-and-ready-to-harvest)
-        - [B. Another explicit example of short-circuit evaluation without `and` / `or`](#b-another-explicit-example-of-implementing-short-circuit-evaluation-in-the-game-removing-the-and-and-or-boolean-operators)
-    - [Concluded methodology for Writing a better `if` statements](#concluded-methodology-on-writing-a-better-if-statements)
-        - [Step by step to implement _Short-circuit evaluations_ and its variations](#step-by-step-to-implement-short-circuit-evaluations-and-its-variations)
+    - [How the game processes `if` statements.](#how-the-game-processes-if-statements)
+    - [Implementing short-circuit evaluation by removing the `and` `or` boolean operators.](#implementing-short-circuit-evaluation-by-removing-and-or-boolean-operators)
+        - [A. Traversing the field to check that all pumpkins are fully merged and ready to harvest.](#a-traversing-across-the-field-to-tell-if-all-the-pumpkins-on-the-field-are-fully-merged-and-ready-to-harvest)
+        - [B. Another explicit example of short-circuit evaluation without `and` / `or`.](#b-another-explicit-example-of-implementing-short-circuit-evaluation-in-the-game-removing-the-and-and-or-boolean-operators)
+    - [Concluded methodology for Writing a better `if` statements.](#concluded-methodology-on-writing-a-better-if-statements)
+        - [Step by step to implement _Short-circuit evaluations_ and its variations.](#step-by-step-to-implement-short-circuit-evaluations-and-its-variations)
+        - [Alternative ways of writing if statements.](#alternative-ways-of-writing-if-statements)
 - [**2. Repeating Actions For A Purpose**](#2-repeating-actions-for-a-purpose)
-    - [Avoiding unnecessary checks during loops, based on the nature of the purpose and `builtins` features](#avoid-unnecessary-checks-during-loops-based-on-the-nature-of-the-purpose-and-builtins-features)
-    - [Being confident in doing non-validated actions](#being-confident-in-doing-non-validated-actions)
+    - [Avoiding unnecessary checks during loops, based on the nature of the purpose and `builtins` features.](#avoid-unnecessary-checks-during-loops-based-on-the-nature-of-the-purpose-and-builtins-features)
+    - [Being confident in doing non-validated actions.](#being-confident-in-doing-non-validated-actions)
 - [**3. Understanding Fundamental Game Builtins**](#3-understanding-fundamental-game-builtins)
-    - [Mastering planting crops: `plant(entity)`](#mastering-planting-crops-plantentity)
-    - [Watering tiles more efficiently: `use_item(item, n=1)`](#watering-tiles-more-efficiently-use_itemitem-n1)
+    - [Mastering planting crops: `plant(entity)`.](#mastering-planting-crops-plantentity)
+    - [Watering tiles more efficiently: `use_item(item, n=1)`.](#watering-tiles-more-efficiently-use_itemitem-n1)
 - [**4. Working With Immutable Precomputes**](#4-working-with-immutable-precomputes)
     - [Precomputes are very useful, but have you stored them efficiently?](#precomputes-are-very-useful-but-have-you-them-stored-efficiently)
-    - [Duplicated & nested tuple precomputes](#duplicated--nested-tuple-precomputes)
-    - [Compling `for` loops and helper functions to knit everything up](#compling-for-loops-and-helper-functions-to-knit-everything-up)
+    - [Duplicated & nested tuple precomputes.](#duplicated--nested-tuple-precomputes)
+    - [Compling `for` loops and helper functions to knit everything up.](#compling-for-loops-and-helper-functions-to-knit-everything-up)
 - [**5. Cutting Down Code Size While Preserving Logic**](#5-cutting-down-code-size-while-preserving-logic)
-- [**6. Deeper Zero-tick Tricks - const arch \***](#6-deeper-zero-tick-tricks---const-arch-)
-    - [Particularly cheap operations](#particularly-cheap-operations)
-    - [Tuples are cheap](#tuples-are-cheap)
-    - [Function Calls](#function-calls)
-    - [String conversions](#string-conversions)
+- [**6. Deeper Zero-tick Tricks by const arch \***](#6-deeper-zero-tick-tricks-by-const-arch-)
+    - [Particularly cheap operations.](#particularly-cheap-operations)
+    - [Tuples are cheap.](#tuples-are-cheap)
+    - [Function Calls.](#function-calls)
+    - [String conversions.](#string-conversions)
 - [**7. Miscellaneous - Conclusion**](#7-miscellaneous---conclusion)
-    - [The cost of `pass`, `continue`, `return` and `_ = None`](#understanding-the-cost-of-pass-continue-return-and-_--none-in-the-game)
-    - [Caching reusable data](#caching-reusable-data)
-    - [Negative indexing](#negative-indexing)
-    - [Binding subtraction cost under `range()`](#binding-subtraction-cost-under-range)
-    - [Setting up "first time" processing properly](#set-up-initialization-properly-for-first-time-processing)
-    - [Default-argument functions in-game](#default-argument-functions-in-game)
-    - [Building a custom `wait_tick` function](#building-a-custom-wait_tick-function)
+    - [The cost of `pass`, `continue`, `return` and `_ = None`.](#understanding-the-cost-of-pass-continue-return-and-_--none-in-the-game)
+    - [Caching reusable data.](#caching-reusable-data)
+    - [Negative indexing.](#negative-indexing)
+    - [Binding subtraction cost under `range()`.](#binding-subtraction-cost-under-range)
+    - [Setting up "first time" processing properly.](#set-up-initialization-properly-for-first-time-processing)
+    - [Default-argument functions in-game.](#default-argument-functions-in-game)
+    - [Building a custom `wait_tick` function.](#building-a-custom-wait_tick-function)
 - [**Conclusion**](#conclusion)
+- [**Glossary**](#glossary)
 
 ## 1. Getting Started: Writing A Better If Statements
 ### How the game processes if statements.
@@ -57,21 +59,22 @@ if True and False and False and False: # 4 ticks
 
 Why does this matter for optimizing code written in the game?
 
-Unlike real python, the game's coding language is not actually 100% python but an implementation of it. Therefore its evaluation system doesn't have [Short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation) implemented, making it continuously evaluate statements after a falsy statement, which should stop evaluating the rest of the statements to be optimized.
+Unlike real python, the game's coding language is not actually 100% python but an implementation of it. Therefore, there's no such a thing like [Short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation) implemented in the game, making it continuously evaluate the remaining statements after a falsy statement, which is increasing ticks and should stop evaluating already to be optimized.
 
 ---
-### Implementing Short-circuit evaluation by removing `and` `or` boolean operators
 
-Implementing a "*Short-circuit evaluation*" to code in game using only `if` `elif` `if not` `elif not` `else`, with prioritized statements can be especially useful when a condition involves expensive function calls or an operation that could fail under certain circumstances.
+### Implementing Short-circuit evaluation by removing `and` `or` boolean operators.
+
+Implementing a "*Short-circuit evaluation*" to code in game using only `if` `elif` `else`, with prioritized statements can be especially useful when a condition involves expensive function calls or an operation that could fail under certain circumstances.
 
 To make it clear, Imagine them as functions that take several ticks to validate and return either `Truthy` or `Falsy` values and then use It's returned value as a statement, putting that function on top of the cheaper if checks can waste ticks when the below statements are falsy. Therfore if a function like that is used, make sure to put the longest call-time ones at the end of the nested if statements so It'll always worth calling.
 
-When we want to evaluate multiple statements to steer the algorithm branch, the prerequisite statement must always be checked first and then slowly evaluate the nested, deeper if statements.
+When we want to evaluate multiple statements to steer the algorithm branch, the prerequisite statement must always be evaluated first and then slowly evaluate the nested, deeper statements.
 
 <details>
 <summary>Show implementation details</summary>
 
-#### A. Traversing across the field to tell if all the pumpkins on the field are fully merged and ready to harvest.
+#### A. Traversing across the field to tell if all the pumpkins on the field are fully merged and ready to harvest:
 
 <details>
 <summary>show implementation A</summary>
@@ -81,49 +84,49 @@ target_pumpkin = 50000
 world_range = range(get_world_size())
 
 def watering_helper():
-    if get_water() < 0.7
+    if get_water() < 0.7:
         amount = min(num_items(Items.Water), 4)
         if amount:
             use_item(Items.Water, amount)
 
 def till_plant_pumpkins():
-	for x in world_range:
-		for y in world_range:
-			till()
-			plant(Entities.Pumpkin)
-			watering_helper()
-			move(North)
-		move(East)
+    for x in world_range:
+        for y in world_range:
+            till()
+            plant(Entities.Pumpkin)
+            watering_helper()
+            move(North)
+        move(East)
 
 def replant_pumpkins():
-	for x in world_range:
-		for y in world_range:
-			plant(Entities.Pumpkin)
-			watering_helper()
-			move(North)
-		move(East)
+    for x in world_range:
+        for y in world_range:
+            plant(Entities.Pumpkin)
+            watering_helper()
+            move(North)
+        move(East)
 
 def verify_pumpkin_merged():
-	fully_merged = True
-	for x in world_range:
-		for y in world_range:
-			# Dead pumpkin
-			if plant(Entities.Pumpkin):
-				watering_helper()
-				fully_merged = False
-			# Still growing or dead
-			elif not can_harvest():
-				watering_helper()
-				while not can_harvest():
+    fully_merged = True
+    for x in world_range:
+        for y in world_range:
+            # Dead pumpkin
+            if plant(Entities.Pumpkin):
+                watering_helper()
+                fully_merged = False
+            # Still growing or dead
+            elif not can_harvest():
+                watering_helper()
+                while not can_harvest():
                     # Could be dead immidietly after matured;
                     # so guard again with plant()
-					if plant(Entities.Pumpkin):
-						fully_merged = False
-						break
-			move(North)
-		move(East)
+                    if plant(Entities.Pumpkin):
+                        fully_merged = False
+                        break
+            move(North)
+        move(East)
 
-	return fully_merged
+    return fully_merged
 
 if num_items(Items.Pumpkin) < target_pumpkin:
     till_plant_pumpkins()
@@ -137,6 +140,7 @@ if num_items(Items.Pumpkin) < target_pumpkin:
             continue
         harvest()
 ```
+
 </details>
 <br>
 
@@ -154,81 +158,84 @@ if num_items(Items.Pumpkin) < target_pumpkin:
 # Will be used multiple times so wrapping into a function keeps the code organized.
 def occupy_check():
     # Detects if there is any plants in the tile:
-	occuptant = get_entity_type()
-	if occuptant:
-		if not can_harvest():
-			# paying 200 ticks to water is
-			# sometimes better than doing nothing
-			if get_water() < 0.7:
+    occuptant = get_entity_type()
+    if occuptant:
+        if not can_harvest():
+            # paying 200 ticks to water is
+            # sometimes better than doing nothing
+            if get_water() < 0.7:
                 amount = min(num_items(Items.Water), 4)
                 if amount:
-				    use_item(Items.Water, amount)
-			while not can_harvest():
-				continue
-		harvest()
-		# occuptant can also optionally be returned with 0 tick cost;
-		# Its a truthy value:
-		return occuptant
-	# Nothing was here; return immidietly:
-	else:
-		return False
+                    use_item(Items.Water, amount)
+            while not can_harvest():
+                continue
+        harvest()
+        # occuptant can also optionally be returned with 0 tick cost;
+        # Its a truthy value:
+        return occuptant
+    # Nothing was here; return immidietly:
+    else:
+        return False
 
 # Only cost an if check to quickly evaluate if the rest statements
 # is worthy to slowly get deeper evaluations or not.
 if get_pos_x() == 5:
-	if get_pos_y() == 3:
+    if get_pos_y() == 3:
 
-		# This assumes we have enough hay and wood to plant carrot.
-		# Failed to plant: Means the Ground isn't Grounds.Soil;
-		# a ground that carrot can't be planted on;
-		# or is occupied by other plants:
-		if not plant(Entities.Carrot):
+        # This assumes we have enough hay and wood to plant carrot.
+        # Failed to plant: Means the Ground isn't Grounds.Soil;
+        # a ground that carrot can't be planted on;
+        # or is occupied by other plants:
+        if not plant(Entities.Carrot):
             # One get_ground_type call caches the result;
             # for the rest of the evaluations:
-			ground_type = get_ground_type()
+            ground_type = get_ground_type()
 
             # Type is tillable or;
             # Either Grounds.Loam or Grounds.Perlite no till needed;
-			# or any other type that can't be tilled:
-			if not ground_type == Grounds.Soil:
+            # or any other type that can't be tilled:
+            if not ground_type == Grounds.Soil:
 
-				# Assume Grounds.Dirt is the most common case here:
-				if ground_type == Grounds.Dirt:
-					# No plants can be planted on here.
-					# so till to turn it to Grounds.Soil
+                # Assume Grounds.Dirt is the most common case here:
+                if ground_type == Grounds.Dirt:
+                    # No plants can be planted on here.
+                    # so till to turn it to Grounds.Soil
                     # and stop checking immediately.
-					till()
+                    till()
 
-				# Second case: Also common but less:
-				elif ground_type == Grounds.Grassland:
-					occupy_check()
-					till()
+                # Second case: Also common but less:
+                elif ground_type == Grounds.Grassland:
+                    occupy_check()
+                    till()
 
-				# More uncommon cases but still important.
-				# Grounds.Loam can have carrot planted on;
-				# without having to till:
-				elif ground_type == Grounds.Loam:
-					occupy_check()
+                # More uncommon cases but still important.
+                # Grounds.Loam can have carrot planted on;
+                # without having to till:
+                elif ground_type == Grounds.Loam:
+                    occupy_check()
 
-				# Grounds.Rock or whatever that can't have carrot on.
+                # Grounds.Rock or whatever that can't have carrot on.
                 # The most expensive case:
-				else:
-					dig()
-					place(Grounds.Dirt)
-					till()
+                else:
+                    dig()
+                    place(Grounds.Dirt)
+                    till()
 
-			# Special case; 
-			# Tile is a Grounds.Soil but may be occupied:
-			else:
-				occupy_check()
-			
-			# Mission completed:
-			plant(Entities.Carrot)
+            # Special case;
+            # Tile is a Grounds.Soil but may be occupied:
+            else:
+                occupy_check()
+
+            # Mission completed:
+            plant(Entities.Carrot)
 ```
+
 </details>
 <br>
 
-Instead of using `and` `or` boolean operators which don't have _Short-circuit evaluation_ implemented in the game, we can use nested `if` `elif` `if not` `elif not` `else` instead. It'd just cost the same as using `and` `or` when all statements pass while also stop evaluating next statements which is exactly the how _Short-circuit evaluation_ works.
+Why replacing `and` `or` logical operators with only conditional operators works?
+
+Instead of using `and` `or` boolean operators which don't have _Short-circuit evaluation_ implemented in the game, we can use nested `if` `elif` `else` to rewrite as conditional control flow instead. It'd just cost the same as using `and` `or` when all statements pass while also stop evaluating the rest statements if the current evaluation went falsy which is exactly the how _Short-circuit evaluation_ works.
 
 ---
 
@@ -241,6 +248,10 @@ if statement1 and statement2 and statement3 and statement4:
 
 if statement1 or statement2 or statement3 or statement4:
     action()
+
+if (statement1 and statement2) or statement3 or statement4:
+    action()
+...
 ```
 
 #### Step by step to implement _Short-circuit evaluations_ and its variations
@@ -257,7 +268,7 @@ statement3
 statement4
 ...
 ```
-Replacing `and`'s with nested `if`'s:
+Rewriting `and`'s with nested `if`'s:
 ```py
 if statement1:
     if statement2:
@@ -266,7 +277,7 @@ if statement1:
                 action()
 ```
 
-Replacing `or` boolean operator with `if` `elif`'s:
+Rewriting `or`'s boolean operator with `if` `elif`'s:
 ```py
 if statement1:
     same_action() 
@@ -277,9 +288,10 @@ elif statement3:
 elif statement4:
     same_action()
 ```
+
 ---
 
-**Combining `and` `or` boolean operators**
+**Combining `and` `or` boolean operators:**
 
 You can combine multiple `and` and `or` boolean operators using nested `if` statements.
 
@@ -323,13 +335,73 @@ if statement1 or (statement2 and statement3 and statement4):
 
 This means the order of conditions can matter when you want to avoid unnecessary evaluations.
 
-The only trade-off I can see is that It's harder to write, read and makes the code longer in lines in some cases.
+---
+#### Alternative ways of writing if statements:
+
+Alternative baddie, musical taste or lifestyle exists and so are ways to rewrite them alternatively. We can also use `not` to write multi-conditioned if statements alternatively.
+```py
+# statement1 and statement2
+if not statement1:
+    statement1_is_falsy = True
+    statement2_is_falsy = None
+elif statement2:
+    statement1_is_falsy = False
+    statement2_is_falsy = False
+    action()
+
+# statement1 or statement2
+if not statement1:
+    if statement2:
+        statement1_is_falsy = True
+        statement2_is_falsy = False
+        action()
+    else:
+        statement1_is_falsy = True
+        statement2_is_falsy = True
+else:
+    statement1_is_falsy = False
+    statement2_is_falsy = None
+    action()
+
+# mixed, naugthy alternative
+# if (statement1 and statement2) or statement3:
+if not statement1:
+    if not statement3:
+        statement1_is_falsy = True
+        statement2_is_falsy = None
+        statement3_is_falsy = True
+    else:
+        statement1_is_falsy = True
+        statement2_is_falsy = None
+        statement3_is_falsy = False
+        action()
+
+elif not statement2:
+    if not statement3:
+        statement1_is_falsy = False
+        statement2_is_falsy = True
+        statement3_is_falsy = True
+    else:
+        statement1_is_falsy = False
+        statement2_is_falsy = True
+        statement3_is_falsy = False
+        action()
+
+else:
+    statement1_is_falsy = False
+    statement2_is_falsy = False
+    statement3_is_falsy = None
+    action()
+```
+
+After all when doing this, the only trade-off I can see is that It's harder to write, read and makes the code longer in lines in some cases.
+
 </details>
 
 ## 2. Repeating Actions For A Purpose
 ### Avoid unnecessary checks during loops based on the nature of the purpose and `builtins` features.
 
-For example, your *purpose* is to look for `Grounds.Clay` by digging `dig()` straight down to `plant(Entities.Rice)` from a fresh world.
+For example, your *purpose* is to look for `Grounds.Clay` by digging `dig()` straight down to `plant(Entities.Rice)` from y = 0.
 
 A common unoptimized approach would look as follows:
 
@@ -345,7 +417,10 @@ plant(Entities.Rice)
 Instead, the optimized approach is based on the properties of `Entities.Rice` that needs `Grounds.Clay` to grow on and the game's built-in `plant()` feature:
 
 ```py
-# plant() returns False when failed to plant Entities.Rice (costs 1 tick) which means the tile is not Grounds.Clay or is occupied but that case doesn't happen here. Returns True otherwise if it succeeded (costs 200 ticks).
+# plant() returns False when failed to plant Entities.Rice;
+# (costs 1 tick) which means the tile is not Grounds.Clay;
+# or is occupied but that case doesn't happen here. 
+# Returns True otherwise if it succeeded (costs 200 ticks).
 
 # Can be optimized with while not planted loop which is only 2 ticks in total for every iteration:
 # a tick for while loop and plant() if it failed.
@@ -354,7 +429,7 @@ Instead, the optimized approach is based on the properties of `Entities.Rice` th
 while not plant(Entities.Rice):
     dig()
 ```
-Steps by step on getting minimum operations based on the nature of purpose:  
+Step by step on getting minimum operations based on the nature of purpose:  
  1. Identify the purpose and its conditional requirements.
     - *E.g: `plant(Entities.Rice)` needs `Grounds.Clay` to grow on.*
  2. List current approach by listing all operations, `builtins` call and tell what each does.
@@ -365,7 +440,7 @@ Steps by step on getting minimum operations based on the nature of purpose:
 
 When a sequence of action is verified for behaving correctly on certain situations, perform the ordered actions without validating anything.
 
-For example, `Grounds.Clay` can only spawn when `y` is below `-15`. So having the first 15 `dig()`'s called when finding clay from `y = 0` is guarenteed safe to do and will never accidently remove any `Grounds.Clay`.
+For example, `Grounds.Clay` can only spawn when `y` is below `-15`. So having the first 15 `dig()`'s called when finding clay from `y = 0` is guarenteed safe to do and will never accidently remove any `Grounds.Clay` atleast in the case you have unlocked them in the game.
 
 ```py
 # Clay always spawn with y <= -16 so first 15 digs doesn't need to check.
@@ -400,7 +475,7 @@ There are many implementation possibilities using similar pattern like this such
 
 Since optimizing operation tickcounts only helps to reduce a small portion of the total runtime, understanding the game's `builtins` function concept is the most important thing to be mastered after all. Sometimes strategic approach can already be maximized but there are still some possibilities for a small room that can be optimized. This article will cover up some fundamental `builtins` function explanations to support [Avoid unnecessary checks](#2-repeating-actions-for-a-purpose) breakthrough.
 
-### Mastering planting crops: `plant(entity)`  
+### Mastering planting crops: `plant(entity)`.  
 
 From the game's documentation:
 
@@ -412,7 +487,7 @@ returns True if it succeeded, False otherwise.
 
 takes 200 ticks to execute if it succeeded, 1 tick otherwise.
 ```
-That means using `if not plant(entity):` covers the three failure cases as the document has mentioned. Inside the `if` block, we can implement [nested if statements](#1-getting-started-writing-a-better-if-statements) to optimally operate on each individual cases.
+That means using `if not plant(entity):` covers the three failure cases as the document has mentioned. Inside the `if` block, we can implement [nested conditional statements](#1-getting-started-writing-a-better-if-statements) to optimally operate on each individual cases.
 
 A commonly used optimization approach using what `plant(entity)` returns to detect dead pumpkins for instance:
 ```py
@@ -422,11 +497,11 @@ for x in world_range:
         # Dead pumpkin:
         # Why this detects a dead pumpkin?
         # - Dead pumpkins can be automatically removed by plant();
-        # to plant another entity. In this case what we want to do is;
-        # replanting the tile with a new pumpkin.
+        # when another entity is planted. In this case what we want to do is;
+        # replant the tile with a new pumpkin.
 
         # plant() returned True which makes the if statment truthy;
-        # if a dead pumpkin was there and is removed which plants;
+        # if a dead pumpkin was there and is removed, plant(Entities.Pumpkin) plants;
         # a new pumpking and do strategic operations.
 
         if plant(Entities.Pumpkin):
@@ -435,7 +510,7 @@ for x in world_range:
         ...
 ```
 ---
-### Watering tiles more efficiently: `use_item(item, n=1)`
+### Watering tiles more efficiently: `use_item(item, n=1)`.
 
 From the game's documentation:
 ```
@@ -450,10 +525,10 @@ example:
 use_item(Items.Fertilizer)
 ```
 
-That second argument is especially useful for watering dry tiles.
+That second argument is especially useful for watering dry tiles:
 
 ```py
-# Bad
+# Bad.
 while not get_water() >= 1:
     if num_items(Items.Water):
         use_item(Items.Water)
@@ -462,17 +537,18 @@ while not get_water() >= 1:
 
 # Good, direct one-time call, guards num_items(Items.Water) and use all remaining water buckets when it's less than 4.
 
-# expected is limiting how many bucket to use that makes the sum of current water level and the added amount never pass its value.
+# expected is limiting how many bucket to use that makes;
+# the sum of current water level and the added amount never pass its value.
 def wet(expected = 1.24, water_level=get_water()):
     amount = min(num_items(Items.Water), (expected - water_level) // 0.25)
     if amount > 0:
-	    use_item(Items.Water, amount)
+        use_item(Items.Water, amount)
 
 wet(1.24) # --> use_item(Items.Water, 4) if get_water() == 0
 
-# Or can be simplified as:
+# Or can be simplified as
 use_item(Items.Water, 4)
-# Assume having enough water buckets, will not use otherwise and can be wasteful.
+# Assume having enough water buckets, will not use otherwise and can be wasteful
 ```
 ###### -- _Temporary end of the article as it will be continued as my experience with the game._ --
 <br>
@@ -482,7 +558,7 @@ use_item(Items.Water, 4)
 
 <br>
 
-An example of an stored precomputed snake moving path in an 8x8 world:
+An example of a stored precomputed snake moving path in an 8x8 world:
 ```py
 # Costs 1 + len(list) ticks to initialize
 snake8_list = [
@@ -524,7 +600,7 @@ Both the two `for` loops is working exactly the same. The only difference is tha
 - Storing non-changing precomputes in a list is a terrible approach, the tick cost grows by `1 + len(list)` ticks and by storing like that, it adds up significant ticks added to the program.
 - Storing immuntable precomputes in tuple(s) on the other hand is a better approach because initializing a tuple only costs 1 tick regardless of how many values are inside of it. That means a tuple can hold as many data as you want while initializing it still only costs 1 tick.
 ---
-### Duplicated & Nested tuple precomputes
+### Duplicated & Nested tuple precomputes.
 
 Sometimes a flat tuple isn't enough for storing a variying amount of similar precomputes. We can once initialize every duplicated components getting it cached and reuse them everywhere in the root tuple.
 
@@ -579,10 +655,10 @@ for coordinate in traverse_list:
     current_coordinate = move_to(coordinate, current_coordinate)
     some_action()
 ```
+---
+### Compling `for` loops and helper functions to knit everything up.
 
-### Compling `for` loops and helper functions to knit everything up
-
-This is heavily a sacrificial runtimee optimization method and only recommended to do with LLMs cautiously.
+This is heavily a sacrificial runtime optimization method and only recommended to do with code generation tools or with LLMs cautiously.
 
 Why it's a method? - Initializing `for` loops, defining `def` both cost ticks but repeating builtin function calls, code blocks doesn't cost anyhing for initialization. That means we can avoid using `for` loops and helper functions to save some ticks by compiling the loop, replacing function calls directly with its code inside with some modification if needed.
 
@@ -612,7 +688,7 @@ def move_path_sunflower():
     attempt_sunflower()
 ```
 
-Compiled version of the loop above
+Compiled version of the loop above:
 ```py
 def move_path_sunflower():
     tile = get_pos_x(), get_pos_y()
@@ -660,10 +736,10 @@ def move_path_sunflower():
     # ... lenght grows by action * loops/precomputes lenght
 ```
 
-The compiled approach saved a `for` loop initialization cost which is a tick everytime that `move_path_sunflower` is called. However the code length grows a lot by the loop length times whatever you are doing for each iteration. This method is especially helpful when the compiled functions are called several times.
+The compiled approach saved a `for` loop initialization cost which is a tick everytime that `move_path_sunflower` is called. However the code length grows a lot by the loop length times whatever you are doing for each iteration. This method is especially helpful when the compiled functions are called several times. A more clever approach can have whats duplicated wrapped into helper functions and then call them between sequencial actions, the best result is always a balanced approach.
 
 ## 5. Cutting Down Code Size While Preserving Logic
-**Enum and builtins caching with argument binding**
+**Enum and builtins caching with argument binding.**
 
 Sometimes, codes, [_compiled loops_](#compling-for-loops-and-helper-functions-to-knit-everything-up) and especially precomputes are getting really large with thousands of lines freezing the game when trying to get them loaded. My solution is to simply cut down on the amount of characters used in the code still preserving some readability by shortening and caching builtins function and Enums:
 ```py
@@ -713,7 +789,8 @@ t()
 p_carrot()
 use(h2o, 4)
 
-# Example on cutting down code-size for a large precomputed directional table. This method will also work great when combined with cached duplicated precomputes as mentioned before.
+# Example on cutting down code-size for a large precomputed directional table.
+# This method will also work great when combined with caching duplicated precomputes as mentioned before.
 path = (
     w, w, w, w, w, w, w, w, w, w, w, w, w, w, w, w, w, n,
     e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, n,
@@ -739,7 +816,7 @@ path = (
 
 For a more organized code especially with large precomputes and long-line functions, optionally ask for consent to split them into another code file and then import it to the main code. This would help on keeping the hard-coded sections out making the main code easier to manage.
 
-## 6. Deeper Zero-tick Tricks - const arch *
+## 6. Deeper Zero-tick Tricks by const arch *
 ### Particularly Cheap Operations.
 
 There are some very helpfully cheap operations to become familiar with:
@@ -837,7 +914,7 @@ This can also be a cost savings in some cases when unrolling, since the strings 
 Choosing the right control flow statements in a program can become an advantage, because each one gets different tick costs and can only be used in some circumstances:
 - `pass` is the most convenient one, It can be used in mostly all situations such as in a loop, if statements, placeholder for empty functions or even at Indentations. However, It's tick cost is 1 adding several ticks when run many times especially in a hot loop.
 - `continue` on the other hand is used specifically inside loops to jump to the next iterations and as a placeholder for empty loops. Each `continue` costs nothing so it can be particulary useful on while loops to get a more accurate "waiting" break time.
-- `return` is used to return any values from a function. When a single value is returned it costs nothing, `return` costs the same as `return any_value` which is 0 tick. However when multiple values are returned It'll cost a tick, that 1 tick cost comes from constructing a tuple, [The Farmer Was Replaced operators cost](https://thefarmerwasreplaced.wiki.gg/wiki/Operation_Costs). Using `return` in an empty function as a zero-tick function can be useful for [function calls](#function-calls).
+- `return` is used to exit and/or return any values from a function. When a single value is returned it costs nothing, `return` costs the same as `return any_value` which is 0 tick. However when multiple values are returned It'll cost a tick `return v1, v2,..`, that 1 tick cost comes from constructing a tuple, [The Farmer Was Replaced operators cost](https://thefarmerwasreplaced.wiki.gg/wiki/Operation_Costs). Using `return` in an empty function as a zero-tick function can be useful for [function calls](#function-calls).
 
  - `_ = None` is not a control flow statement but just a _variable assignment_ which is free. This is a perfect replacement for `pass` if you want a zero-tick placeholder in loops, empty functions or in if statements.
 
@@ -866,11 +943,12 @@ if statement1 and statement2:
 ```
 ---
 
-### Caching reusable data
+### Caching reusable data.
 
 In fact, caching reusable data is a common optimizing strategy that people are already using in ther codes, some examples could be caching a range in `for` loops:
 ```py
-# Builds a dictionary map to profile every tile on the field, Accessed with str-converted keys.
+# Builds a dictionary map to profile every tile on the field;
+# Accessed with str-converted keys.
 ws = get_world_size()
 world_range = range(ws)
 world_profiles = dict()
@@ -901,7 +979,8 @@ for i in range(len(coordinates)):
     move_to(x, y)
     ...
 
-# Better approach with minimized operation by caching reusable lookups and perform tuple unpacking 
+# Better approach with minimized operation by caching;
+# reusable lookups and perform tuple unpacking 
 for i in range(len(coordinates)):
     coordinate = coordinates[i]
     x, y = coordinate
@@ -947,7 +1026,7 @@ print(numbers[:-1])   # [10, 20, 30, 40]
 
 ---
 
-### Binding subtraction cost under `range()`  
+### Binding subtraction cost under `range()`.  
 
 `range(start:stop:step)` in python works exactly the same in the game and sometimes we can use that to avoid any extra subtraction cost.
 
@@ -960,7 +1039,7 @@ for _ in range(get_world_size(), 1, -1):
     move(North)
 ```
 
-You might notice that `range(get_world_size(), 1, -1)` is the same as `range(get_world_size()-1)` but it avoids the `-` operator which saves a tick, very useful in many cases.
+You might notice that `range(get_world_size(), 1, -1)` is the same as `range(get_world_size()-1)` in this case but it avoids the `-` operator which saves a tick everytime, very useful in many cases.
 
 ---
 
@@ -977,7 +1056,9 @@ def set_initialized():
     def process_carrot():
         if not can_harvest():
             if get_water() < 0.7:
-                use_item(Items.Water, min(num_items(Items.Water), 4))
+                water_buckets = nun_item(Items.Water)
+                if water_buckets:
+                    use_item(Items.Water, min(water_buckets, 4))
             while not can_harvest():
                 continue
         harvest()
@@ -1005,7 +1086,7 @@ This would help cutting down ticks alot when processing something several times 
 
 ---
 
-### Default-argument functions in-game
+### Default-argument functions in-game.
 
 In Python, you can set a default-argument in a function to make it optionally take that argument or not. For instance:  
 ```py
@@ -1050,7 +1131,8 @@ def wait_tick(tick_count):
     for _ in range(tick_count, 2, -1):
         pass # 1 tick every execution
 
-# You can also do something while waiting using game built-ins that also cost a tick
+# You can also do something while waiting using game built-ins;
+# that also cost a tick as a replacement for pass
 def wait_tick_and_process_str(tick_count, obj):
     str_obj = None
     for _ in range(tick_count, 2, -1):
@@ -1063,12 +1145,47 @@ def wait_tick_and_process_str(tick_count, obj):
 
 This is so far for what I've gathered through observing how LLMs write their programs for _The Farmer Was Replaced_ along with other players over a combined total playtime of 400+ hours.
 
-The primary purpose of this document is to point out several optimization portions and from that to inspire & follow from my examples to step by step building a more optimized program to conquer the leaderboard categories.
+The primary purpose of this document is about pointing out several optimization portions and from that to highly inspire & follow from my examples to achieve a more optimized program to conquer all the leaderboard categories.
 
 `Tick-Optimizing.md` Covers **7** core optimization concepts written by hand in which orders are based on its implementation possibility and popularity. [See Content Overview](#content-overview).
 
+## Glossary
+
+Terms used throughout this guide, in alphabetical order.
+
+| Term | Definition / Understand as | Appeared at |
+| --- | --- | --- |
+| **Argument binding** | Attaching an argument to a function ahead of time so it can be called with no arguments. For example, `mn = n.m` lets `mn()` stand in for `move(North)`. | [Cutting Down Code Size While Preserving Logic](#5-cutting-down-code-size-while-preserving-logic) |
+| **Builtins** | Functions provided by the game itself, such as `move()`, `plant()`, `till()` and `use_item()`, as opposed to functions you define with `def`. Builtins always count as static function calls. | [Understanding Fundamental Game Builtins](#3-understanding-fundamental-game-builtins) |
+| **Caching** | Storing a value, a function or a lookup result in a variable once so it can be reused without being recomputed or looked up again. | [Caching reusable data](#caching-reusable-data) |
+| **Code generation** | Writing a program that outputs your program, instead of writing thousands of lines by hand. It suits compiled loops and large precomputes. |  |
+| **Compiled loop / unrolling** | Replacing a `for` loop with the raw repeated calls it would have made, such as writing out every `move()`. It saves the loop's initialization cost at the price of longer code. | [Compiling `for` loops and helper functions](#compling-for-loops-and-helper-functions-to-knit-everything-up) / [String conversions](#string-conversions) |
+| **Control flow statement** | A statement such as `pass`, `continue` or `return` that decides where execution goes next. Each has its own tick cost. | [The cost of `pass`, `continue`, `return` and `_ = None`](#understanding-the-cost-of-pass-continue-return-and-_--none-in-the-game) |
+| **Drone synchronization** | Timing several drones, spawned with `spawn_drone`, so their actions line up. | [Building a custom `wait_tick` function](#building-a-custom-wait_tick-function) |
+| **Dynamic function call** | A function call that costs 1 extra tick everytime it is called. | [Function Calls](#function-calls) |
+| **Entities, Grounds and Items** | The game's named constants for what grows on a tile (`Entities.Carrot`), what a tile's surface is (`Grounds.Clay`) and what you hold or spend (`Items.Water`). |  |
+| **Enum** | A fixed named constant provided by the game, such as `North`, `Items.Water` or `Entities.Carrot`. |  |
+| **Falsy / Truthy** | A value that counts as `False` (falsy) or `True` (truthy) when it is used as a condition. For example, `False`, `None` and `0` are falsy. |  |
+| **Field (world, tile)** | The square grid the drone works on, made of individual tiles. The side length of the grid is `get_world_size()`. |  |
+| **Flag variable** | A variable that records whether something has already happened, checked with an `if` each time. | [Set up initialization properly](#set-up-initialization-properly-for-first-time-processing) |
+| **Hot loop** | A loop that runs many times, so any cost paid per iteration (such as a 1-tick `pass`) is multiplied. |  |
+| **Immutable / Mutable** | Immutable data cannot be changed after it is created (tuples), while mutable data can be (lists). | [Working With Immutable Precomputes](#4-working-with-immutable-precomputes) |
+| **Initialization cost** | The one-time tick cost of setting something up rather than using it, such as building a tuple, defining a function with `def`, or starting a `for` loop. |  |
+| **Lookup table** | A tuple whose entries are fetched by index instead of computing the result, such as a table of moves indexed by distance. Some code examples call this a *policy*. | [Duplicated & nested tuple precomputes](#duplicated--nested-tuple-precomputes) |
+| **Nested tuple (flat tuple, root tuple)** | A nested tuple contains other tuples, while a flat tuple contains only plain values. The root tuple is the outermost one. |  |
+| **Non-validated action** | An action performed without first checking its precondition, because the situation was already verified to be safe. | [Being confident in doing non-validated actions](#being-confident-in-doing-non-validated-actions) |
+| **Overhead** | Extra ticks paid for something other than the work itself, such as the 1 tick on a dynamic function call. |  |
+| **Placeholder** | A statement that does nothing but keeps the syntax valid, such as `pass` (1 tick) or `_ = None` (0 ticks). | [Understanding the cost of ... in the game](#understanding-the-cost-of-pass-continue-return-and-_--none-in-the-game) |
+| **Precompute** | A result calculated ahead of time and stored, usually hard-coded, instead of being computed while the program runs. | [Working With Immutable Precomputes](#4-working-with-immutable-precomputes) |
+| **Purpose** | The goal an action sequence is meant to achieve. Knowing its requirements lets you drop redundant checks. | [Repeating Actions For A Purpose](#2-repeating-actions-for-a-purpose) |
+| **Runtime** | The total time a program takes, measured in ticks or time. It depends on the game's `builtins` and also on how the code is written. |  |
+| **Short-circuit evaluation** | Stopping the evaluation of a condition as soon as its result is known. `and` stops at the first falsy operand and `or` at the first truthy one. The game does not do this, so the guide recreates it with nested `if` `elif` and `else`. | [Getting Started: Writing A Better If Statements](#1-getting-started-writing-a-better-if-statements) |
+| **Static function call** | A function call that costs no extra ticks. A call becomes dynamic, costing 1 tick, when the function is accessed through a variable, defined inside an `if`, `for` or `while` block, or lives on a module stored in a variable. | [Function Calls](#function-calls) |
+| **Tick (tick cost, tick count)** | The game's unit for measuring how long a program takes to run. The tick cost of an operation is how many ticks it uses, and the tick count of a program is its total. Fewer ticks means a faster program. | [Operation costs (game wiki)](https://thefarmerwasreplaced.wiki.gg/wiki/Operation_Costs) |
+| **Validation / Guard** | A check, usually an `if`, that confirms a condition before acting. A guard is a validation that protects the call after it. |  |
 
 ---
+
 <br>
 
 _Author: [pemadugt99k](https://github.com/settings/profile)_  
