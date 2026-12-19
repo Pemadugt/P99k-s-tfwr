@@ -3,10 +3,8 @@
 Code writing style guidelines to reduce tick count charges. Commonly refactor code blocks to achieve low-tick algorithm cost in a program.
 
 <img
-  src="https://wameprodimages.blob.core.windows.net/images/game/thumbnail/main/3483/GAME_THUMBNAIL_MAIN_header.jpg"
+  src="__Gitcache__/GAME_THUMBNAIL_MAIN_header.jpg"
   width="100%"
-  height="200"
-   style="object-fit: cover; object-position: 100% 35%;"
 />
 
 **Context**: In the game *The Farmer Was Replaced*, ticks are used to measure how long a program takes to execute for both efficiency measurement and competitive purposes. The runtime is not only determined by the game's `builtins` but also **how the code was written**.
