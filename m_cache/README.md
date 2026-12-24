@@ -16,6 +16,7 @@ move_to(2, 1)
 - **Keep route selection lightweight.** Instead of recalculating the wrapped delta and direction on every call, `m_cache` looks up a prepared direction sequence.
 - **Reuse known coordinates.** Pass `from_x` and `from_y` to `move_to()` when you already know the drone's position and want to avoid position reads.
 - **More than movement.** The module also provides distance calculations, wrapped coordinate offsets, and a configurable per-step operation.
+- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a single-world-size embedded block that will on top of your code and needs no import or setup call. See [EXPORT.md](EXPORT.md).
 - **Choose the right tool.** The non-caching [`m.py`](m.py) implementation has much cheaper initialization. `m_cache` pays a one-time preset cost in exchange for cheaper repeated movement and distance calls.
 
 ## See the details
@@ -26,9 +27,11 @@ move_to(2, 1)
 ## Repository files
 
 - [`m_cache.py`](m_cache.py): cached movement utility.
-- [`m_cache_presets.py`](m_cache_presets.py): prebuilt and computed movement presets.
+- [`m_cache_presets.py`](m_cache_presets.py): prebuilt movement and distance presets, and the movement preset computation.
 - [`m.py`](m.py): non-caching movement utility version for lightweight scripts and comparisons.
 - [`GUIDE.md`](GUIDE.md): usage documentation.
 - [`BENCHMARK.md`](BENCHMARK.md): performance results and analysis.
+- [`export_embedded_m_cache.py`](export_embedded_m_cache.py): generates paste-in embedded blocks on your computer.
+- [`EXPORT.md`](EXPORT.md): exporter options and limits.
 
 `request_ws_update()` is required before using movement, distance, or offset functions. Call it again if the farm size changes.
