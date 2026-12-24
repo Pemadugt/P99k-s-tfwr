@@ -25,12 +25,12 @@ def move_to_axis(current, target, positive_dir, negative_dir):
 	delta = (target - current) % _ws
 	if delta <= _half: # Check if shorter when wraping back
 		for _ in range(delta):
-			_operation()
 			move(positive_dir)
+			_operation()
 	else:
 		for _ in range(_ws, delta, -1):
-			_operation()
 			move(negative_dir)
+			_operation()
 
 # Horizontal moves (6->7 logic ticks)
 def move_x(to_B, from_A=get_pos_x()):
@@ -58,18 +58,18 @@ def bounded_move_to(to_x, to_y,
 	from_y=get_pos_y()):
 		
 	for _ in range(from_x, to_x):
-		_operation()
 		move(East)
-	for _ in range(to_x, from_x):
 		_operation()
+	for _ in range(to_x, from_x):
 		move(West)
+		_operation()
 
 	for _ in range(from_y, to_y):
-		_operation()
 		move(North)
-	for _ in range(to_y, from_y):
 		_operation()
+	for _ in range(to_y, from_y):
 		move(South)
+		_operation()
 
 # =====================================================================
 #						   DISTANCE COMPUTATION
@@ -131,7 +131,7 @@ def get_coordinate_by_offset(offset_x, offset_y,
 #					  INITIALISATION & UPDATING SIZE
 # =====================================================================
 # Useful for running resets & simulations where world size changes
-def request_ws_update(new_ws = get_world_size):
+def request_ws_update(new_ws = get_world_size()):
 	global _ws
 	global _half
 	_ws = new_ws
