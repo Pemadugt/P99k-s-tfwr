@@ -1,6 +1,6 @@
 # m_cache guide for The Farmer Was Replaced
 
-m_cache turns wrap-around movement into a table lookup, so `move_to` costs 6 to 8 ticks of logic plus 200 per step. This guide covers setup, every function, custom per-step operations and advanced patterns. It describes the code last updated on 10 December 2026.
+m_cache turns wrap-around movement into a table lookup, so `move_to` costs 6 to 8 ticks of logic plus 200 per step. This guide covers setup, every function, custom per-step operations and advanced patterns. It describes the code last updated on 24 December 2026.
 
 ## Setup
 
@@ -12,16 +12,16 @@ Setup takes two steps, and the file names must match exactly because `m_cache` i
 | File | Role | Do you import it? |
 | --- | --- | --- |
 | `m_cache` | The main module: movement, distance and offset functions | Yes, this is the only import you need |
-| `m_cache_presets` | Dependency: stores or computes the move tables for each world size | No, `m_cache` loads it for you |
+| `m_cache_presets` | Dependency: stores the move and distance tables for each world size, and can compute move tables | No, `m_cache` loads it for you |
 
 The module supports world sizes from 3 to 32, so keep the farm at 3 or larger.
 
 ## Using m_cache in your code
 
-Import everything from `m_cache`, then tell the module the world size with `request_ws_update()` before the first move.
+Import the functions you use by name, then tell the module the world size with `request_ws_update()` before the first move.
 
 ```python
-from m_cache import *   # all public features, including request_ws_update()
+from m_cache import request_ws_update, move_to
 
 ws = get_world_size()
 half_of_ws = request_ws_update(ws)   # returns ws // 2
@@ -29,14 +29,16 @@ half_of_ws = request_ws_update(ws)   # returns ws // 2
 move_to(2, 1)     # shortest wrap-around route to tile (2, 1)
 ```
 
-`request_ws_update(new_ws)` stores the world size, computes `ws // 2`, and loads the move table for that size. It returns `ws // 2` at no extra cost, which is handy when you need the largest possible distance on one axis. Called with no argument, it reads `get_world_size()` itself.
+Avoid `from m_cache import *`. It also re-imports the game's built-ins, so every built-in call in your script costs 1 extra tick.
+
+`request_ws_update(new_ws)` stores the world size, computes `ws // 2`, and loads the move and distance tables for that size. It returns `ws // 2` at no extra cost, which is handy when you need the largest possible distance on one axis. Called with no argument, it reads `get_world_size()` itself.
 
 Two rules keep the module working:
 
 - Call `request_ws_update()` once at the start of your program. Until you do, the module's internal cache holds placeholder text, and moves, distances and offsets will misbehave.
 - Call it again whenever the world size changes, for example after a reset or when you run simulations with a different farm size.
 
-The first request for a given world size loads its table once. Later requests for the same size reuse the stored table, so switching back and forth between sizes is cheap.
+The first request for a given world size loads its tables once. Later requests for the same size reuse the stored tables, so switching back and forth between sizes is cheap.
 
 ## Function reference
 
@@ -48,8 +50,8 @@ Every moving function takes the shortest way around the wrapping farm. Tick cost
 | `move_to(to_x, to_y, from_x, from_y)` | Moves along x, then along y, to a tile | 6 ticks with all arguments, 8 with the defaults |
 | `move_x(to_x, from_x)` | Moves along x only | about 3 ticks |
 | `move_y(to_y, from_y)` | Moves along y only | about 3 ticks |
-| `get_axis_distance(from_a, to_b)` | Number of moves between two coordinates on one axis | 3 ticks |
-| `get_distance(x_tile2, y_tile2, x_tile1, y_tile1)` | Number of moves between two tiles (x plus y) | 7 ticks with all arguments |
+| `get_axis_distance(from_a, to_b)` | Number of moves between two coordinates on one axis | 2 ticks |
+| `get_distance(x_tile2, y_tile2, x_tile1, y_tile1)` | Number of moves between two tiles (x plus y) | 5 ticks with all arguments |
 | `get_x_axis_by_offset(offset, from_x)` | The x coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
 | `get_y_axis_by_offset(offset, from_y)` | The y coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
 | `get_coordinate_by_offset(offset_x, offset_y, from_x, from_y)` | Both coordinates after an offset, as `(x, y)` | 4 to 6 ticks |
@@ -115,7 +117,7 @@ To add a custom operation, write it inside `m_cache` itself, following the rules
 - Never assign a function to a variable and call that variable. It would make each call dynamic, at 1 tick per step.
 - Switching operations costs 1 tick, which is the `def` itself.
 - Write your `enable_*` functions inside `m_cache` itself. They set the module's own `_operation`, so a function defined in your main script cannot replace it.
-- Name them `enable_something` without a leading underscore, so `from m_cache import *` picks them up.
+- Name them `enable_something`, and import each one by name in your main script.
 
 ### Template
 
@@ -130,7 +132,7 @@ def enable_my_operation():
 Use it like this, and always switch back so the next `move_to` does not repeat the work:
 
 ```python
-from m_cache import *
+from m_cache import request_ws_update, move_to, enable_my_operation, enable_no_operation
 
 ws = get_world_size()
 request_ws_update(ws)
@@ -192,7 +194,7 @@ for x in range(ws):
     move(East)
 ```
 
-The examples below assume `from m_cache import *`, `ws = get_world_size()` and `request_ws_update(ws)` have already run, and that you have unlocked what they plant.
+The examples below assume `from m_cache import request_ws_update, move_to, move_x, move_y, get_distance`, `ws = get_world_size()` and `request_ws_update(ws)` have already run, and that you have unlocked what they plant.
 
 ### Polyculture: plant the companion and come back
 
@@ -306,7 +308,7 @@ harvest()
 
 ### Water on the way to a target
 
-A custom operation turns travel into work. Add this one to `m_cache`:
+A custom operation turns travel into work. Add this one to `m_cache`, and import it by name along with `enable_no_operation`:
 
 ```python
 def enable_water_operation():
@@ -326,7 +328,7 @@ enable_no_operation()
 
 ### Multiple drones: send each one to its column
 
-Each spawned drone gets its own copy of your globals, including the loaded move table and the value of `column` at spawn time. Call `request_ws_update()` once before spawning. Drones cannot report back through globals.
+Each spawned drone gets its own copy of your globals, including the loaded tables and the value of `column` at spawn time. Call `request_ws_update()` once before spawning. Drones cannot report back through globals.
 
 ```python
 column = 0
@@ -344,6 +346,10 @@ for i in range(ws):
         work_column()   # no free drone, so do it yourself
 ```
 
+## Paste-in export
+
+`export_embedded_m_cache.py` runs on your computer and writes the functions you choose for one world size. Paste the block at the top of your script, with no import or `request_ws_update()` call. A `move_to` step costs the same as with the module; the saving is in setup. See [EXPORT.md](EXPORT.md).
+
 ## Advanced: tick budget and internals
 
 Each step costs 200 ticks in `move()`, while m_cache's own routing logic costs 6 to 8 ticks per `move_to`, so the savings come from fewer wasted reads and fewer steps, not from shaving the lookup.
@@ -358,13 +364,13 @@ Each step costs 200 ticks in `move()`, while m_cache's own routing logic costs 6
 
 ### How the move tables work
 
-For each world size there is one table, a tuple indexed by the delta between target and current coordinate. Each entry is a tuple of steps, and each step is a pair of directions.
+For each world size there are two tables. The move table is a tuple indexed by the delta between target and current coordinate. Each entry is a tuple of steps, and each step is a pair of directions.
 
 - When the delta is `ws // 2` or smaller, the entry is that many steps of `(East, North)`.
 - Otherwise the entry is `ws - delta` steps of `(West, South)`, the shorter way round.
 - `move_x` reads the first direction of each pair and `move_y` reads the second.
 - Negative deltas use Python's negative indexing: index `-k` is the same slot as `ws - k`, which is exactly the wrap-around.
-- The length of an entry is the distance, which is why `get_axis_distance` is just a `len()`.
+- The distance table is a tuple of numbers: `distance[d]` is `min(d, ws - d)`, the length of move entry `d`. `get_axis_distance` reads it directly, for either axis.
 
 Example for an 8-wide farm:
 
@@ -382,7 +388,9 @@ Every step reuses the same shared direction pair, `(East, North)` or `(West, Sou
 
 ### Loading and caching
 
-`request_ws_update()` asks `m_cache_presets` for the table through `get_delta_moves_preset(ws)`. The first request sets up the loaders, the first request for each size runs that size's loader once, and the result is stored. Sizes 3 to 32 have embedded tables. Sizes 0 to 2 return a placeholder message instead of a table.
+`request_ws_update()` asks `m_cache_presets` for both tables through `get_presets(ws)`, which returns `(delta_moves, distances)`. The first request sets up the loaders, the first request for each size runs that size's loader once, and the pair is stored. Sizes 3 to 32 have embedded tables. Sizes 0 to 2 return a placeholder message instead of each table.
+
+To read one table only, use `get_delta_moves_preset(ws)` or `get_distance_preset(ws)` from `m_cache_presets`.
 
 ### Writing your own inline loops
 
@@ -406,7 +414,7 @@ for dx, _ in moves[to_x - from_x]:
 
 ### Generating tables at run time
 
-`compute_delta_presets(ws, half)` in `m_cache_presets` builds the same kind of table from two small component tables, and it is how the embedded presets were produced. `m_cache` does not call it. The embedded tables stop at size 32 and the component tables hold up to 16 steps per direction, so a larger farm needs both extended.
+`compute_delta_presets(ws, half)` in `m_cache_presets` builds the same kind of move table from two small component tables, and it is how the embedded move presets were produced. It does not build distance tables. `m_cache` does not call it. The embedded tables stop at size 32 and the component tables hold up to 16 steps per direction, so a larger farm needs both extended.
 
 ## Troubleshooting and FAQ
 
