@@ -3,12 +3,14 @@
 Shortest wrap-around movement for **The Farmer Was Replaced**. `m_cache` uses prepared direction presets to reduce the logic needed to choose a route, while still taking the shortest path across the farm edges.
 
 ```python
-from m_cache import *
+from m_cache import request_ws_update, move_to
 
 ws = get_world_size()
 request_ws_update(ws)
 move_to(2, 1)
 ```
+
+Import the functions by name. A wildcard import (`from m_cache import *`) also re-imports the game's built-ins, so every built-in call in your script, `move()` and `plant()` included, costs 1 extra tick.
 
 ## Why use it?
 
@@ -16,7 +18,7 @@ move_to(2, 1)
 - **Keep route selection lightweight.** Instead of recalculating the wrapped delta and direction on every call, `m_cache` looks up a prepared direction sequence.
 - **Reuse known coordinates.** Pass `from_x` and `from_y` to `move_to()` when you already know the drone's position and want to avoid position reads.
 - **More than movement.** The module also provides distance calculations, wrapped coordinate offsets, and a configurable per-step operation.
-- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a single-world-size embedded block that will on top of your code and needs no import or setup call. See [EXPORT.md](EXPORT.md).
+- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a single-world-size block that needs no import or setup call. See [EXPORT.md](EXPORT.md).
 - **Choose the right tool.** The non-caching [`m.py`](m.py) implementation has much cheaper initialization. `m_cache` pays a one-time preset cost in exchange for cheaper repeated movement and distance calls.
 
 ## See the details
@@ -31,7 +33,7 @@ move_to(2, 1)
 - [`m.py`](m.py): non-caching movement utility version for lightweight scripts and comparisons.
 - [`GUIDE.md`](GUIDE.md): usage documentation.
 - [`BENCHMARK.md`](BENCHMARK.md): performance results and analysis.
-- [`export_embedded_m_cache.py`](export_embedded_m_cache.py): generates paste-in embedded blocks on your computer.
+- [`export_embedded_m_cache.py`](export_embedded_m_cache.py): generates paste-in blocks on your computer.
 - [`EXPORT.md`](EXPORT.md): exporter options and limits.
 
 `request_ws_update()` is required before using movement, distance, or offset functions. Call it again if the farm size changes.
