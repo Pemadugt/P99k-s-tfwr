@@ -1,8 +1,9 @@
 from m_cache import *
-from m_cache_presets import load_preset_loaders
-from m_cache_presets import get_delta_moves_preset
-from m_cache_presets import load_computing_compoments
-from m_cache_presets import compute_delta_presets
+from m_cache_presets import _load_preset_loaders
+from m_cache_presets import load_world_policy_preset
+from m_cache_presets import _load_computing_components
+from m_cache_presets import compute_world_policy_presets
+from m_cache_presets import _universal_delta_moves_dict
 
 ws = get_world_size()
 half = ws // 2
@@ -16,19 +17,20 @@ cold_request_ticks = get_tick_count() - start
 quick_print("m_cache first request_ws_update:", cold_request_ticks)
 
 # 2. Isolate the prebuilt preset stages.
-# This rebuilds the loader functions and resets their per-world cache.
+# This rebuilds the loader functions; the pop() empties this size's cache entry.
 start = get_tick_count()
-load_preset_loaders()
+_load_preset_loaders()
 loader_setup_ticks = get_tick_count() - start
-quick_print("load_preset_loaders setup:", loader_setup_ticks)
+quick_print("_load_preset_loaders setup:", loader_setup_ticks)
 
+_universal_delta_moves_dict.pop(ws)
 start = get_tick_count()
-loaded_preset = get_delta_moves_preset(ws)
+loaded_preset = load_world_policy_preset(ws)
 prebuilt_preset_ticks = get_tick_count() - start
 quick_print("prebuilt preset first load for this ws:", prebuilt_preset_ticks)
 
 start = get_tick_count()
-loaded_preset_again = get_delta_moves_preset(ws)
+loaded_preset_again = load_world_policy_preset(ws)
 prebuilt_cache_hit_ticks = get_tick_count() - start
 quick_print("same prebuilt preset cached lookup:", prebuilt_cache_hit_ticks)
 
@@ -36,19 +38,21 @@ quick_print("same prebuilt preset cached lookup:", prebuilt_cache_hit_ticks)
 # request_ws_update() path. The component setup and first table build are
 # measured separately; the second call measures the dictionary-cache hit.
 start = get_tick_count()
-load_computing_compoments()
+_load_computing_components()
 compute_components_ticks = get_tick_count() - start
-quick_print("load_computing_compoments:", compute_components_ticks)
+quick_print("_load_computing_components:", compute_components_ticks)
 
+# Empty the shared cache again, or this would only measure a cache hit.
+_universal_delta_moves_dict.pop(ws)
 start = get_tick_count()
-computed_preset = compute_delta_presets(ws, half)
+computed_preset = compute_world_policy_presets(ws)
 compute_build_ticks = get_tick_count() - start
-quick_print("compute_delta_presets first build:", compute_build_ticks)
+quick_print("compute_world_policy_presets first build:", compute_build_ticks)
 
 start = get_tick_count()
-computed_preset_again = compute_delta_presets(ws, half)
+computed_preset_again = compute_world_policy_presets(ws)
 compute_cache_hit_ticks = get_tick_count() - start
-quick_print("compute_delta_presets cached lookup:", compute_cache_hit_ticks)
+quick_print("compute_world_policy_presets cached lookup:", compute_cache_hit_ticks)
 
 # Restore m_cache's local table after the direct preset tests.
 request_ws_update(ws)
@@ -89,7 +93,7 @@ def plain_move_to(to_x, to_y, from_x, from_y):
 
 def plain_get_axis_distance(from_a, to_b):
     delta = (from_a - to_b) % _plain_ws
-    if delta < _plain_half:
+    if delta <= _plain_half:
         return delta
     else:
         return _plain_ws - delta
