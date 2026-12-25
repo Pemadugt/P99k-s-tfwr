@@ -16,10 +16,11 @@
 #       move_to(5, 7)
 #   
 #   Notes:
-#       Avoid importing as `from m import *`: every built-in call in your script, move() included,
-#       they costs 1 extra tick on first call, only use for quick testings.
+#       Avoid `from m_cache import *`: every built-in call in your script, move() included;
+#       they cost 1 extra tick on their first call.
 #       Don't import the _variables: you get a copy taken before request_ws_update() ran.
-#       m and m cache should not be used simultaneously because they share the same feature names.
+#       Don't import the same name from both m and m_cache: the later import wins, and the
+#       function fails unless its own module was set up.
 #
 # Features:
 #	-> move_to(to_x, to_y)  : Move everywhere on the field on the shortest path by an given target coordinate; calls move_x, move_y.
