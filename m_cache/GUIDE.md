@@ -18,20 +18,41 @@ The module supports world sizes from 3 to 32, so keep the farm at 3 or larger.
 
 ## Using m_cache in your code
 
+### How to import
+
 Import the functions you use by name, then tell the module the world size with `request_ws_update()` before the first move.
 
 ```python
-from m_cache import request_ws_update, move_to
+from m_cache import request_ws_update, move_to, get_distance
 
-ws = get_world_size()
-half_of_ws = request_ws_update(ws)   # returns ws // 2
-
-move_to(2, 1)     # shortest wrap-around route to tile (2, 1)
+request_ws_update()    # reads get_world_size() itself
+move_to(2, 1)          # shortest wrap-around route to tile (2, 1)
 ```
 
-Avoid `from m_cache import *`. It also re-imports the game's built-ins, so every built-in call in your script costs 1 extra tick.
+`m` is imported the same way. It takes `request_ws_update()` too, and only needs the `m` file.
 
-`request_ws_update(new_ws)` stores the world size, computes `ws // 2`, and loads the move and distance tables for that size. It returns `ws // 2` at no extra cost, which is handy when you need the largest possible distance on one axis. Called with no argument, it reads `get_world_size()` itself.
+```python
+from m import request_ws_update, move_to, bounded_move_to
+
+request_ws_update()
+move_to(2, 1)
+```
+
+| Style | Works? | Extra cost |
+| --- | --- | --- |
+| `from m_cache import move_to` | Yes, recommended | none |
+| `import m_cache`, then `m_cache.move_to(2, 1)` | Yes | none measured |
+| `from m_cache import *` | Yes, avoid it | 1 tick on every built-in call in your script, `move()` included |
+
+- **Don't import the `_` variables**, such as `_ws`. You get a copy taken at import time, before `request_ws_update()` has run.
+- **Don't import the same name from both `m` and `m_cache`.** The later import replaces the earlier one, and the function fails unless its own module was set up. To compare the two, use `import m` and `import m_cache`, and set up each.
+- **Import custom `enable_*` functions by name** from the module that defines them. See [Custom operations](#custom-operations).
+
+Costs were measured in the TFWR_Simulator headless simulator, not in the live game.
+
+### Setting the world size
+
+`request_ws_update(new_ws)` stores the world size and loads the move and distance tables for it. In `m_cache` it returns `(delta_moves, distances)`, the two loaded tables, for debugging. In `m` it returns `ws // 2`. Both return values cost nothing extra. Called with no argument, it reads `get_world_size()` itself.
 
 Two rules keep the module working:
 
@@ -55,7 +76,7 @@ Every moving function takes the shortest way around the wrapping farm. Tick cost
 | `get_x_axis_by_offset(offset, from_x)` | The x coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
 | `get_y_axis_by_offset(offset, from_y)` | The y coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
 | `get_coordinate_by_offset(offset_x, offset_y, from_x, from_y)` | Both coordinates after an offset, as `(x, y)` | 4 to 6 ticks |
-| `request_ws_update(new_ws)` | Tells the module the world size, returns `ws // 2` | cost is complicated and depends on many factors. See **[BENCHMARK.md](BENCHMARK.md)** |
+| `request_ws_update(new_ws)` | Tells the module the world size; returns `(delta_moves, distances)` for debugging | cost is complicated and depends on many factors. See **[BENCHMARK.md](BENCHMARK.md)** |
 
 When `from_x` and `from_y` are left out, they default to the drone's current position, and reading the position adds its own tick cost. Passing them yourself is the cheaper form.
 
@@ -388,18 +409,16 @@ Every step reuses the same shared direction pair, `(East, North)` or `(West, Sou
 
 ### Loading and caching
 
-`request_ws_update()` asks `m_cache_presets` for both tables through `get_presets(ws)`, which returns `(delta_moves, distances)`. The first request sets up the loaders, the first request for each size runs that size's loader once, and the pair is stored. Sizes 3 to 32 have embedded tables. Sizes 0 to 2 return a placeholder message instead of each table.
-
-To read one table only, use `get_delta_moves_preset(ws)` or `get_distance_preset(ws)` from `m_cache_presets`.
+`request_ws_update()` asks `m_cache_presets` for both tables through `load_world_policy_preset(ws)`, which returns `(delta_moves, distances)`. The first request sets up the loaders, the first request for each size runs that size's loader once, and the pair is stored. Sizes 3 to 32 have embedded tables. Each size has its own loader, `_load_worldN`. Sizes 0 to 2 are not supported.
 
 ### Writing your own inline loops
 
 The pair layout lets you merge both axes into a single loop when both deltas are equal, which walks a diagonal staircase with one lookup.
 
 ```python
-from m_cache_presets import get_delta_moves_preset
+from m_cache_presets import load_world_policy_preset
 
-moves = get_delta_moves_preset(ws)
+moves, distances = load_world_policy_preset(ws)
 
 # Diagonal: the same delta on both axes
 for dx, dy in moves[d]:
@@ -414,7 +433,7 @@ for dx, _ in moves[to_x - from_x]:
 
 ### Generating tables at run time
 
-`compute_delta_presets(ws, half)` in `m_cache_presets` builds the same kind of move table from two small component tables, and it is how the embedded move presets were produced. It does not build distance tables. `m_cache` does not call it. The embedded tables stop at size 32 and the component tables hold up to 16 steps per direction, so a larger farm needs both extended.
+`compute_world_policy_presets(ws)` in `m_cache_presets` builds the same pair from two small component tables, as lists instead of tuples. It is how the embedded presets were produced, and `m_cache` does not call it. It shares the cache with `load_world_policy_preset()`, so whichever runs first for a size decides what both return. The embedded tables stop at size 32 and the component tables hold up to 16 steps per direction, so a larger farm needs both extended.
 
 ## Troubleshooting and FAQ
 
