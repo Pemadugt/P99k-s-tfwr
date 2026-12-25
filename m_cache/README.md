@@ -3,14 +3,14 @@
 Shortest wrap-around movement for **The Farmer Was Replaced**. `m_cache` uses prepared direction presets to reduce the logic needed to choose a route, while still taking the shortest path across the farm edges.
 
 ```python
+# request_ws_update must be imported
 from m_cache import request_ws_update, move_to
 
-ws = get_world_size()
-request_ws_update(ws)
+request_ws_update()    # again after every world size change
 move_to(2, 1)
 ```
 
-Import the functions by name. A wildcard import (`from m_cache import *`) also re-imports the game's built-ins, so every built-in call in your script, `move()` and `plant()` included, costs 1 extra tick.
+Import the functions by name. A wildcard import (`from m_cache import *`) also re-imports the game's built-ins, so every built-in call in your script, `move()` and `plant()` included, costs 1 extra tick. `m` is imported the same way; see [How to import](GUIDE.md#how-to-import).
 
 ## Why use it?
 
@@ -29,7 +29,7 @@ Import the functions by name. A wildcard import (`from m_cache import *`) also r
 ## Repository files
 
 - [`m_cache.py`](m_cache.py): cached movement utility.
-- [`m_cache_presets.py`](m_cache_presets.py): prebuilt movement and distance presets, and the movement preset computation.
+- [`m_cache_presets.py`](m_cache_presets.py): prebuilt movement and distance presets, and the preset computation.
 - [`m.py`](m.py): non-caching movement utility version for lightweight scripts and comparisons.
 - [`GUIDE.md`](GUIDE.md): usage documentation.
 - [`BENCHMARK.md`](BENCHMARK.md): performance results and analysis.
