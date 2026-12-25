@@ -5,106 +5,124 @@ Runs on your PC with normal Python 3 (NOT inside the game).
 The output is a code block for one world size: paste it at the top of a game
 script, then remove `from m_cache import ...` and request_ws_update().
 
+Each feature is one -f NAME[:input=xy|tuple][:return=true|false].
+Repeat -f (or separate features with commas).
+
 Examples:
-    python export_embedded_m_cache.py --world-size 32 --features move_to
-    python export_embedded_m_cache.py -w 32 -f move_to,get_distance --inline-helpers
-    python export_embedded_m_cache.py -w 8 -f move_to --input tuple --inline-helpers
-    python export_embedded_m_cache.py -w 6 -f move_to -o "harvest()" --stdout
+    python export_embedded_m_cache.py -w 32 -f move_to
+    python export_embedded_m_cache.py -w 32 -f move_to:input=tuple:return=true -f get_distance
+    python export_embedded_m_cache.py -w 8 -f move_x:return=true -f move_to:return=false --stdout
+
+A helper you request with -f is generated as its own function and reused.
+A helper you don't request is built into the feature that needs it.
 
 See EXPORT.md for the full guide.
 """
 import argparse
-import ast
-import re
 import sys
-import textwrap
 from pathlib import Path
 
-# feature -> helpers it calls when --inline-helpers is off
+XY = ("xy",)
+XY_OR_TUPLE = ("xy", "tuple")
+
+# False/True: a movement function returns nothing unless return=true.
+OPTIONAL = ("false", "true")
+
+# feature -> (input modes, return modes, helpers). The first mode is the default.
+# No return modes means the function always returns its computed value.
 FEATURES = {
-    "move_x": (),
-    "move_y": (),
-    "move_to": ("move_x", "move_y"),
-    "bounded_move_to": (),
-    "get_axis_distance": (),
-    "get_distance": ("get_axis_distance",),
-    "get_x_axis_by_offset": (),
-    "get_y_axis_by_offset": (),
-    "get_coordinate_by_offset": ("get_x_axis_by_offset", "get_y_axis_by_offset"),
+    "move_x": (XY_OR_TUPLE, OPTIONAL, ()),
+    "move_y": (XY_OR_TUPLE, OPTIONAL, ()),
+    "move_to": (XY_OR_TUPLE, OPTIONAL, ("move_x", "move_y")),
+    "bounded_move_x": (XY_OR_TUPLE, OPTIONAL, ()),
+    "bounded_move_y": (XY_OR_TUPLE, OPTIONAL, ()),
+    "bounded_move_to": (XY_OR_TUPLE, OPTIONAL, ("bounded_move_x", "bounded_move_y")),
+    "get_axis_distance": (XY, (), ()),
+    "get_distance": (XY_OR_TUPLE, (), ("get_axis_distance",)),
+    "get_x_axis_by_offset": (XY, (), ()),
+    "get_y_axis_by_offset": (XY, (), ()),
+    "get_coordinate_by_offset": (
+        XY_OR_TUPLE, (), ("get_x_axis_by_offset", "get_y_axis_by_offset")),
 }
-MOVERS = ("move_x", "move_y", "move_to", "bounded_move_to")
-# Features that take coordinate pairs when --input tuple is used
-TUPLE_FEATURES = ("move_to", "bounded_move_to", "get_distance", "get_coordinate_by_offset")
 
 FROM_X = "from_x=get_pos_x()"
 FROM_Y = "from_y=get_pos_y()"
+
+
+TUPLE_GUIDE = """%(name)s: return=true needs tuple input.
+With xy input, building the (x, y) pair to return would cost 1 tick.
+Switch to tuple mode:
+    -f %(name)s:input=tuple:return=true
+Then pass tuples and keep the returned position:
+    here = (get_pos_x(), get_pos_y())
+    here = %(name)s((5, 3), here)
+from_tile has no default, so always pass your current position."""
 
 
 def indent(lines, depth=1):
     return ["\t" * depth + line for line in lines]
 
 
-def parse_operation(text):
-    """Return (global_lines, body_lines) for the per-step operation."""
-    text = textwrap.dedent(text).strip("\n")
-    if not text.strip():
-        return [], []
-    try:
-        tree = ast.parse(text)
-    except SyntaxError as error:
-        raise ValueError("operation is not valid code: %s" % error)
+def parse_feature(text):
+    """Parse NAME[:input=..][:return=..] into (name, input, return)."""
+    name, *settings = [part.strip() for part in text.split(":")]
+    if name not in FEATURES:
+        raise ValueError("unknown feature: %s (choose from %s)"
+                         % (name, ", ".join(FEATURES)))
+    inputs, returns, _ = FEATURES[name]
+    chosen = {}
+    for setting in settings:
+        key, _, value = setting.partition("=")
+        if key not in ("input", "return") or key in chosen:
+            raise ValueError("%s: bad or repeated setting: %s" % (name, setting))
+        chosen[key] = value
 
-    def check(node, in_loop):
-        if isinstance(node, (ast.Return, ast.FunctionDef, ast.Lambda, ast.ClassDef)):
-            raise ValueError("operation cannot use return, def, lambda or class")
-        if isinstance(node, (ast.Break, ast.Continue)) and not in_loop:
-            raise ValueError("operation cannot break/continue outside its own loop")
-        in_loop = in_loop or isinstance(node, (ast.For, ast.While))
-        for child in ast.iter_child_nodes(node):
-            check(child, in_loop)
+    input_mode = chosen.get("input", inputs[0])
+    if input_mode not in inputs:
+        raise ValueError("%s: input must be %s" % (name, " or ".join(inputs)))
+    return_mode = chosen.get("return")
+    if return_mode not in (None,) + OPTIONAL:
+        raise ValueError("%s: return must be true or false" % name)
+    if not returns:
+        if return_mode == "false":
+            raise ValueError("%s: always returns its value, remove return=false"
+                             % name)
+        return name, input_mode, None
+    return_mode = return_mode or returns[0]
+    if (name in ("move_to", "bounded_move_to")
+            and return_mode == "true" and input_mode != "tuple"):
+        raise ValueError(TUPLE_GUIDE % {"name": name})
+    return name, input_mode, return_mode
 
-    check(tree, False)
 
-    global_lines, body = [], []
-    for line in text.splitlines():
-        if not line.strip():
-            continue
-        names = re.match(r"\s*global\s+(.+?)\s*(#.*)?$", line)
-        if names:
-            # The game accepts one name per global statement
-            for name in names.group(1).split(","):
-                new = "global " + name.strip()
-                if new not in global_lines:
-                    global_lines.append(new)
-            continue
-        spaces = len(line) - len(line.lstrip(" "))
-        body.append("\t" * (spaces // 4) + line.lstrip(" "))
-    if global_lines:
-        # A block that only held `global` lines would now be empty
-        try:
-            ast.parse("\n".join(body))
-        except SyntaxError:
-            raise ValueError("put global statements at the top of the operation")
-    return global_lines, body
+def parse_features(texts):
+    """Return {name: (input, return)} from a list of -f values."""
+    specs = {}
+    for text in texts:
+        for item in text.split(","):
+            if not item.strip():
+                continue
+            name, input_mode, return_mode = parse_feature(item.strip())
+            if name in specs:
+                raise ValueError("%s is listed twice" % name)
+            specs[name] = (input_mode, return_mode)
+    if not specs:
+        raise ValueError("no features given")
+    return specs
 
 
 class Builder:
-    def __init__(self, ws, backend, input_mode, inline, operation):
+    def __init__(self, ws, backend, specs):
         self.ws = ws
         self.half = ws // 2
         self.backend = backend
-        self.tuple_mode = input_mode == "tuple"
-        self.inline = inline
-        self.op_globals, self.op_body = operation
+        self.specs = specs
         self.policy = "world%d_policy" % ws
         self.dist = "world%d_dist" % ws
 
     # ---------------- movement ----------------
-    def step(self, direction):
-        return ["move(%s)" % direction] + self.op_body
-
     def loop(self, head, direction):
-        return [head] + indent(self.step(direction))
+        return [head, "\tmove(%s)" % direction]
 
     def axis_move(self, axis, to, frm):
         positive, negative = ("East", "West") if axis == "x" else ("North", "South")
@@ -121,16 +139,31 @@ class Builder:
             + indent(self.loop("for _ in range(%d, %s, -1):" % (self.ws, delta), negative))
         )
 
-    def bounded(self):
-        lines = []
-        for head, direction in (
-            ("for _ in range(from_x, to_x):", "East"),
-            ("for _ in range(to_x, from_x):", "West"),
-            ("for _ in range(from_y, to_y):", "North"),
-            ("for _ in range(to_y, from_y):", "South"),
-        ):
-            lines += self.loop(head, direction)
-        return lines
+    def bounded_axis(self, axis):
+        positive, negative = ("East", "West") if axis == "x" else ("North", "South")
+        to, frm = "to_" + axis, "from_" + axis
+        return (self.loop("for _ in range(%s, %s):" % (frm, to), positive)
+                + self.loop("for _ in range(%s, %s):" % (to, frm), negative))
+
+    def move_to_parts(self, name, input_mode):
+        """Body of a 2D move: call a requested helper, else build it in."""
+        lines, needs = [], set()
+        for axis in ("x", "y"):
+            helper = name[:-len("to")] + axis
+            helper_input = self.specs.get(helper, (None, None))[0]
+            if helper_input == "tuple" and input_mode == "tuple":
+                lines.append("%s(destination, from_tile)" % helper)
+                continue
+            needs.add(axis)
+            if helper_input == "xy":
+                lines.append("%s(to_%s, from_%s)" % (helper, axis, axis))
+            elif name == "bounded_move_to":
+                lines += self.bounded_axis(axis)
+            else:
+                # Not requested, or a tuple helper that xy input can't feed
+                # without building two tuples (2 ticks): build it in.
+                lines += self.axis_move(axis, "to_" + axis, "from_" + axis)
+        return lines, needs
 
     # ---------------- distance ----------------
     def axis_distance(self, result, a, b):
@@ -138,7 +171,7 @@ class Builder:
         delta = "delta_" + result
         return [
             "%s = (%s - %s) %% %d" % (delta, a, b, self.ws),
-            "if %s < %d:" % (delta, self.half),
+            "if %s <= %d:" % (delta, self.half),
             "\t%s = %s" % (result, delta),
             "else:",
             "\t%s = %d - %s" % (result, self.ws, delta),
@@ -146,29 +179,42 @@ class Builder:
 
     # ---------------- functions ----------------
     def function(self, name):
+        """Return the lines of one function."""
         ws = self.ws
-        tuple_in = self.tuple_mode and name in TUPLE_FEATURES
+        input_mode, return_mode = self.specs[name]
+        tuple_in = input_mode == "tuple"
         head, body = None, []
 
-        if name in ("move_x", "move_y"):
+        if name in ("move_x", "move_y", "bounded_move_x", "bounded_move_y"):
             axis = name[-1]
-            head = "def %s(to_%s, from_%s=get_pos_%s()):" % (name, axis, axis, axis)
-            body = self.axis_move(axis, "to_" + axis, "from_" + axis)
-
-        elif name in ("move_to", "bounded_move_to"):
             if tuple_in:
                 head = "def %s(destination, from_tile):" % name
-                body = ["to_x, to_y = destination", "from_x, from_y = from_tile"]
+                names = "%s, _" if axis == "x" else "_, %s"
+                body = ["%s = destination" % (names % ("to_" + axis)),
+                        "%s = from_tile" % (names % ("from_" + axis))]
+            else:
+                head = "def %s(to_%s, from_%s=get_pos_%s()):" % (name, axis, axis, axis)
+            if name.startswith("bounded"):
+                body += self.bounded_axis(axis)
+            else:
+                body += self.axis_move(axis, "to_" + axis, "from_" + axis)
+            if return_mode == "true":
+                body.append("return to_" + axis)
+
+        elif name in ("move_to", "bounded_move_to"):
+            moves, needs = self.move_to_parts(name, input_mode)
+            if tuple_in:
+                head = "def %s(destination, from_tile):" % name
+                # Unpack only the axes this body reads itself
+                for prefix, pair in (("to", "destination"), ("from", "from_tile")):
+                    if needs:
+                        names = [prefix + "_" + a if a in needs else "_"
+                                 for a in ("x", "y")]
+                        body.append("%s, %s = %s" % (names[0], names[1], pair))
             else:
                 head = "def %s(to_x, to_y, %s, %s):" % (name, FROM_X, FROM_Y)
-            if name == "bounded_move_to":
-                body += self.bounded()
-            elif self.inline:
-                body += self.axis_move("x", "to_x", "from_x")
-                body += self.axis_move("y", "to_y", "from_y")
-            else:
-                body += ["move_x(to_x, from_x)", "move_y(to_y, from_y)"]
-            if tuple_in:
+            body += moves
+            if return_mode == "true":
                 body.append("return destination")
 
         elif name == "get_axis_distance":
@@ -185,7 +231,7 @@ class Builder:
             else:
                 head = ("def get_distance(x_tile2, y_tile2, "
                         "x_tile1=get_pos_x(), y_tile1=get_pos_y()):")
-            if not self.inline:
+            if "get_axis_distance" in self.specs:
                 body += ["return get_axis_distance(x_tile1, x_tile2) "
                          "+ get_axis_distance(y_tile1, y_tile2)"]
             elif self.backend == "m_cache":
@@ -208,16 +254,29 @@ class Builder:
             else:
                 head = ("def get_coordinate_by_offset(offset_x, offset_y, %s, %s):"
                         % (FROM_X, FROM_Y))
-            if self.inline:
-                body += ["return (from_x + offset_x) %% %d, (from_y + offset_y) %% %d"
-                         % (ws, ws)]
-            else:
-                body += ["return get_x_axis_by_offset(offset_x, from_x), "
-                         "get_y_axis_by_offset(offset_y, from_y)"]
+            values = []
+            for axis in ("x", "y"):
+                helper = "get_%s_axis_by_offset" % axis
+                if helper in self.specs:
+                    values.append("%s(offset_%s, from_%s)" % (helper, axis, axis))
+                else:
+                    values.append("(from_%s + offset_%s) %% %d" % (axis, axis, ws))
+            body += ["return " + ", ".join(values)]
 
-        if any("move(" in line for line in body):
-            body = self.op_globals + body
         return [head] + indent(body)
+
+    def returns(self, name):
+        """What the function hands back, for the header comment."""
+        return_mode = self.specs[name][1]
+        if return_mode == "false":
+            return "None"
+        if return_mode == "true":
+            return "destination" if name.endswith("_to") else "to_" + name[-1]
+        if name.endswith("distance"):
+            return "distance"
+        if name == "get_coordinate_by_offset":
+            return "(x, y)"
+        return "coordinate"
 
     # ---------------- tables ----------------
     def move_table(self):
@@ -238,29 +297,33 @@ class Builder:
         return ["%s = (%s)" % (self.dist, ", ".join(values))], 1
 
 
-def build(ws, features, backend="m_cache", input_mode="xy", inline=False,
-          operation="", command=""):
+def command_for(ws, specs, backend):
+    """The shortest command that reproduces this export."""
+    parts = ["export_embedded_m_cache.py -w %d -b %s" % (ws, backend)]
+    for name, (input_mode, return_mode) in specs.items():
+        text = name
+        if input_mode != "xy":
+            text += ":input=" + input_mode
+        if return_mode == "true":
+            text += ":return=true"
+        parts.append("-f " + text)
+    return " ".join(parts)
+
+
+def build(ws, features, backend="m_cache"):
+    """Return the code block. `features` is a list of -f values."""
     if not 3 <= ws <= 32:
         raise ValueError("world size must be 3 to 32")
-    unknown = [f for f in features if f not in FEATURES]
-    if unknown or not features:
-        raise ValueError("unknown or empty features: %s (choose from %s)"
-                         % (",".join(unknown), ",".join(FEATURES)))
-    operation = parse_operation(operation)
-    if (operation[0] or operation[1]) and not any(f in MOVERS for f in features):
-        raise ValueError("an operation needs at least one movement feature")
-
-    wanted = set(features)
-    if not inline:
-        for feature in features:
-            wanted.update(FEATURES[feature])
+    specs = parse_features(features)
     # FEATURES order puts helpers before the functions that call them
-    ordered = [f for f in FEATURES if f in wanted]
+    ordered = [f for f in FEATURES if f in specs]
 
-    builder = Builder(ws, backend, input_mode, inline, operation)
-    functions = []
+    builder = Builder(ws, backend, specs)
+    functions, signatures = [], []
     for name in ordered:
-        functions += builder.function(name) + [""]
+        lines = builder.function(name)
+        functions += lines + [""]
+        signatures.append("#   %s -> %s" % (lines[0][4:-1], builder.returns(name)))
     used = "\n".join(functions)
 
     tables, table_ticks = [], 0
@@ -275,22 +338,16 @@ def build(ws, features, backend="m_cache", input_mode="xy", inline=False,
         "# " + "=" * 68,
         "# Embedded %s utilities (generated, do not edit by hand)" % backend,
         "# World size: %d ONLY. Re-export if the size changes." % ws,
-        "# Features: %s" % ", ".join(ordered),
-        "# Input: %s | helpers inlined: %s | per-step operation: %s"
-        % (input_mode, "yes" if inline else "no", "yes" if operation[1] else "no"),
+        "# Functions:",
+    ] + signatures + [
         "# Setup cost (estimated): %d ticks (%d tables + %d def)"
         % (table_ticks + len(ordered), table_ticks, len(ordered)),
         "# Paste at the TOP LEVEL of your script (not inside if/for/while).",
         "# Then remove the m_cache/m import and request_ws_update().",
+        "# Command: " + command_for(ws, {n: specs[n] for n in ordered}, backend),
+        "# " + "=" * 68,
+        "",
     ]
-    if input_mode == "tuple":
-        header += [
-            "# Tuple input: %s" % ", ".join(f for f in ordered if f in TUPLE_FEATURES),
-            "#   both arguments are REQUIRED (no default position).",
-        ]
-    if command:
-        header.append("# Command: " + command)
-    header += ["# " + "=" * 68, ""]
     return "\n".join(header + tables + functions).rstrip() + "\n"
 
 
@@ -298,50 +355,34 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-w", "--world-size", type=int, help="3 to 32")
-    parser.add_argument("-f", "--features", help="comma separated, see --list-features")
+    parser.add_argument("-f", "--features", action="append", default=[],
+                        help="NAME[:input=..][:return=..]; repeat for each feature")
     parser.add_argument("-b", "--backend", choices=("m_cache", "m"), default="m_cache")
-    parser.add_argument("-i", "--input", choices=("xy", "tuple"), default="xy",
-                        dest="input_mode")
-    parser.add_argument("--inline-helpers", action="store_true",
-                        help="merge helper functions into the features that use them")
-    parser.add_argument("-o", "--operation", action="append", default=[],
-                        help="code run after every move; repeat for more lines")
-    parser.add_argument("--operation-file", help="read the operation from a file")
     parser.add_argument("--out", help="output file (default: next to this script)")
     parser.add_argument("--stdout", action="store_true", help="print, write no file")
     parser.add_argument("--list-features", action="store_true")
     args = parser.parse_args(argv)
 
     if args.list_features:
-        for name, helpers in FEATURES.items():
-            print(name + (" (helpers: %s)" % ", ".join(helpers) if helpers else ""))
+        for name, (inputs, returns, helpers) in FEATURES.items():
+            print("%s  input=%s  return=%s%s" % (
+                name, "|".join(inputs), "|".join(returns) or "true (always)",
+                "  helpers: " + ", ".join(helpers) if helpers else ""))
         return 0
     if args.world_size is None or not args.features:
         parser.error("--world-size and --features are required")
-    if args.operation and args.operation_file:
-        parser.error("use --operation or --operation-file, not both")
 
     try:
-        operation = "\n".join(args.operation)
-        if args.operation_file:
-            operation = Path(args.operation_file).read_text(encoding="utf-8-sig")
-        features = [f.strip() for f in args.features.split(",") if f.strip()]
-        command = "export_embedded_m_cache.py -w %d -f %s -b %s -i %s%s%s" % (
-            args.world_size, ",".join(features), args.backend, args.input_mode,
-            " --inline-helpers" if args.inline_helpers else "",
-            " (+ operation)" if operation.strip() else "")
-        code = build(args.world_size, features, args.backend, args.input_mode,
-                     args.inline_helpers, operation, command)
+        code = build(args.world_size, args.features, args.backend)
+        if args.stdout:
+            sys.stdout.write(code)
+            return 0
+        name = "m_embed_%d.py" % args.world_size
+        path = Path(args.out) if args.out else Path(__file__).resolve().parent / name
+        path.write_text(code, encoding="utf-8", newline="\n")
     except (ValueError, OSError) as error:
         print("error: %s" % error, file=sys.stderr)
         return 2
-
-    if args.stdout:
-        sys.stdout.write(code)
-        return 0
-    name = "m_embed_%d.py" % args.world_size
-    path = Path(args.out) if args.out else Path(__file__).resolve().parent / name
-    path.write_text(code, encoding="utf-8", newline="\n")
     print(path)
     return 0
 
