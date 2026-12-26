@@ -4,7 +4,8 @@
 # Builds the same world policies with loops instead of reading the embedded ones.
 # This is also how the embedded presets were generated. m_cache never imports this
 # file, so it costs nothing unless you import it yourself.
-# Needs m_cache_presets next to it.
+# Needs m_cache_presets. In the game the two files sit side by side; in the
+# repository this one is in tools/ and m_cache_presets is one folder up.
 #
 #	from m_cache_presets_compute import compute_world_policy_presets
 #	delta_moves, distances = compute_world_policy_presets(get_world_size())

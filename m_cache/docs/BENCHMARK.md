@@ -20,7 +20,7 @@ For the tested workload, the 39-tick additional setup cost is repaid after **7 c
 
 The script imports `m_cache` with `*`, so each `get_tick_count()` and `quick_print()` call costs 1 tick. Each timed total includes one such call, which makes single measurements 1 tick higher than with named imports. Both utilities are timed the same way.
 
-The in-game benchmark script is available in [`benchmark_m_cache_vs_m.py`](benchmark_m_cache_vs_m.py). Paste its contents into The Farmer Was Replaced. The script also needs `m_cache`, `m_cache_presets` and `m_cache_presets_compute` in the game. For a genuine cold-start measurement, run it in a fresh program execution before another script initializes the preset module.
+The in-game benchmark script is available in [`benchmark_m_cache_vs_m.py`](../tools/benchmark_m_cache_vs_m.py). Paste its contents into The Farmer Was Replaced. The script also needs `m_cache`, `m_cache_presets` and `m_cache_presets_compute` in the game. For a genuine cold-start measurement, run it in a fresh program execution before another script initializes the preset module.
 
 ## `m_cache` versus plain `m`
 

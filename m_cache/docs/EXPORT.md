@@ -21,7 +21,7 @@ One block can hold bounded moves and size-dependent functions. The header tags e
 python export_embedded_m_cache.py -w 32 -f move_to:input=tuple:return=true -f get_distance
 ```
 
-This writes `m_embed_32.py` next to the exporter and prints its path. A block with only bounded moves is named `m_embed_any.py`:
+Run the commands on this page from the `m_cache/tools/` folder. This writes `m_embed_32.py` next to the exporter and prints its path. A block with only bounded moves is named `m_embed_any.py`:
 
 ```bash
 python export_embedded_m_cache.py -f bounded_move_to:input=tuple:return=true

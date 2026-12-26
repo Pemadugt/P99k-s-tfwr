@@ -22,7 +22,7 @@ Examples:
 A helper you request with -f is generated as its own function and reused.
 A helper you don't request is built into the feature that needs it.
 
-See EXPORT.md for the full guide.
+See ../docs/EXPORT.md for the full guide.
 """
 import argparse
 import re

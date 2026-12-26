@@ -7,13 +7,13 @@ m_cache turns wrap-around movement into a table lookup, so `move_to` costs 6 to 
 Setup takes two steps, and the file names must match exactly because `m_cache` imports `m_cache_presets` by name.
 
 1. In The Farmer Was Replaced, create two code files named `m_cache` and `m_cache_presets`.
-2. Paste the matching code into each file. The source lives in this repository as `m_cache.py` and `m_cache_presets.py`.
+2. Paste the matching code into each file. The source lives in this repository's `m_cache/` folder as `m_cache.py` and `m_cache_presets.py`.
 
 | File | Role | Do you import it? |
 | --- | --- | --- |
 | `m_cache` | The main module: movement, distance and offset functions | Yes, this is the only import you need |
 | `m_cache_presets` | Dependency: stores the move and distance tables for each world size | No, `m_cache` loads it for you |
-| `m_cache_presets_compute` | Optional, for debugging: builds the same tables with loops. Not needed to use `m_cache` | Only to inspect or check the tables |
+| `m_cache_presets_compute` | Optional, for debugging (in the repository's `tools/` folder): builds the same tables with loops. Not needed to use `m_cache` | Only to inspect or check the tables |
 
 The module supports world sizes from 3 to 32, so keep the farm at 3 or larger.
 
@@ -390,7 +390,7 @@ for i in range(ws):
 
 ## Paste-in export
 
-`export_embedded_m_cache.py` runs on your computer and writes the functions you choose as one block. Paste it at the top of your script, and delete the exported names from your `m` or `m_cache` import.
+[`tools/export_embedded_m_cache.py`](../tools/export_embedded_m_cache.py) runs on your computer and writes the functions you choose as one block. Paste it at the top of your script, and delete the exported names from your `m` or `m_cache` import.
 
 - **Bounded moves** work on every world size.
 - **Everything else** is built for the sizes you give with `-w`, and the block's header tags each function with them. With several sizes, such as `-w 8,16,32`, the block has its own `request_ws_update()` to switch between them.
