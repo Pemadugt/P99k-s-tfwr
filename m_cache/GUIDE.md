@@ -1,6 +1,6 @@
 # m_cache guide for The Farmer Was Replaced
 
-m_cache turns wrap-around movement into a table lookup, so `move_to` costs 6 to 8 ticks of logic plus 200 per step. This guide covers setup, every function, custom per-step operations and advanced patterns. It describes the code last updated on 24 December 2026.
+m_cache turns wrap-around movement into a table lookup, so `move_to` costs 6 to 8 ticks of logic plus 200 per step. This guide covers setup, every function, custom per-step operations and advanced patterns. It describes the code last updated on 25 December 2026.
 
 ## Setup
 
@@ -12,7 +12,7 @@ Setup takes two steps, and the file names must match exactly because `m_cache` i
 | File | Role | Do you import it? |
 | --- | --- | --- |
 | `m_cache` | The main module: movement, distance and offset functions | Yes, this is the only import you need |
-| `m_cache_presets` | Dependency: stores the move and distance tables for each world size, and can compute move tables | No, `m_cache` loads it for you |
+| `m_cache_presets` | Dependency: stores the move and distance tables for each world size, and can also compute them | No, `m_cache` loads it for you |
 
 The module supports world sizes from 3 to 32, so keep the farm at 3 or larger.
 
@@ -42,10 +42,10 @@ move_to(2, 1)
 | --- | --- | --- |
 | `from m_cache import move_to` | Yes, recommended | none |
 | `import m_cache`, then `m_cache.move_to(2, 1)` | Yes | none measured |
-| `from m_cache import *` | Yes, avoid it | 1 tick on every built-in call in your script, `move()` included |
+| `from m_cache import *` | Yes, but avoid it | 1 tick on each call to `get_time()`, `get_tick_count()` and `quick_print()` |
 
 - **Don't import the `_` variables**, such as `_ws`. You get a copy taken at import time, before `request_ws_update()` has run.
-- **Don't import the same name from both `m` and `m_cache`.** The later import replaces the earlier one, and the function fails unless its own module was set up. To compare the two, use `import m` and `import m_cache`, and set up each.
+- **Don't import the same name twice, or from both `m` and `m_cache`.** The later import replaces the earlier one, each call to that name then costs 1 extra tick, and the function fails unless its own module was set up. To compare the two modules, use `import m` and `import m_cache`, and set up each.
 - **Import custom `enable_*` functions by name** from the module that defines them. See [Custom operations](#custom-operations).
 
 Costs were measured in the TFWR_Simulator headless simulator, not in the live game.
@@ -73,9 +73,9 @@ Every moving function takes the shortest way around the wrapping farm. Tick cost
 | `move_y(to_y, from_y)` | Moves along y only | about 3 ticks |
 | `get_axis_distance(from_a, to_b)` | Number of moves between two coordinates on one axis | 2 ticks |
 | `get_distance(x_tile2, y_tile2, x_tile1, y_tile1)` | Number of moves between two tiles (x plus y) | 5 ticks with all arguments |
-| `get_x_axis_by_offset(offset, from_x)` | The x coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
-| `get_y_axis_by_offset(offset, from_y)` | The y coordinate after shifting by an offset, wrapped | about half of `get_coordinate_by_offset` |
-| `get_coordinate_by_offset(offset_x, offset_y, from_x, from_y)` | Both coordinates after an offset, as `(x, y)` | 4 to 6 ticks |
+| `get_x_axis_by_offset(offset, from_x)` | The x coordinate after shifting by an offset, wrapped | 2 ticks with all arguments |
+| `get_y_axis_by_offset(offset, from_y)` | The y coordinate after shifting by an offset, wrapped | 2 ticks with all arguments |
+| `get_coordinate_by_offset(offset_x, offset_y, from_x, from_y)` | Both coordinates after an offset, as `(x, y)` | 5 ticks with all arguments, 7 with the defaults |
 | `request_ws_update(new_ws)` | Tells the module the world size; returns `(delta_moves, distances)` for debugging | cost is complicated and depends on many factors. See **[BENCHMARK.md](BENCHMARK.md)** |
 
 When `from_x` and `from_y` are left out, they default to the drone's current position, and reading the position adds its own tick cost. Passing them yourself is the cheaper form.
@@ -123,6 +123,26 @@ get_coordinate_by_offset(2, -3, 7, 1)   # (1, 6): two east, three south from (7,
 ```
 
 Positive offsets mean East and North, negative offsets mean West and South. The functions only compute the coordinate; they do not move the drone. Offsets use the stored world size, so `request_ws_update()` must have run first.
+
+## Bounded moves in `m`
+
+`m` also has moves that never cross an edge of the farm. `m_cache` does not have them.
+
+| Function | What it does | Logic cost |
+| --- | --- | --- |
+| `bounded_move_to(to_x, to_y, from_x, from_y)` | Moves along x, then along y, without wrapping | 8 ticks with all arguments, 10 with the defaults |
+| `bounded_move_x(to_x, from_x)` | Moves along x only | 4 ticks with all arguments |
+| `bounded_move_y(to_y, from_y)` | Moves along y only | 4 ticks with all arguments |
+
+```python
+from m import bounded_move_to
+
+bounded_move_to(3, 4)    # no request_ws_update() needed
+```
+
+- **They work on every world size.** They never read it, so they need no `request_ws_update()`.
+- **The route can be much longer** than `move_to`'s, because it never takes the shortcut across an edge.
+- **They run `m`'s custom operation** after every step, like `move_to`.
 
 ## Custom operations
 
@@ -369,7 +389,12 @@ for i in range(ws):
 
 ## Paste-in export
 
-`export_embedded_m_cache.py` runs on your computer and writes the functions you choose for one world size. Paste the block at the top of your script, with no import or `request_ws_update()` call. A `move_to` step costs the same as with the module; the saving is in setup. See [EXPORT.md](EXPORT.md).
+`export_embedded_m_cache.py` runs on your computer and writes the functions you choose as one block. Paste it at the top of your script, and delete the exported names from your `m` or `m_cache` import.
+
+- **Bounded moves** work on every world size.
+- **Everything else** is built for the one size you export, and the block's header tags each function with it.
+
+A `move_to` step costs the same as with the module; the saving is in setup. See [EXPORT.md](EXPORT.md).
 
 ## Advanced: tick budget and internals
 

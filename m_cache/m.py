@@ -16,11 +16,16 @@
 #       move_to(5, 7)
 #   
 #   Notes:
-#       Avoid `from m_cache import *`: every built-in call in your script, move() included;
-#       they cost 1 extra tick on their first call.
+#       `from m import *` makes get_time(), get_tick_count() and quick_print()
+#       cost 1 tick per call instead of 0. move() and other built-ins are unchanged.
 #       Don't import the _variables: you get a copy taken before request_ws_update() ran.
-#       Don't import the same name from both m and m_cache: the later import wins, and the
-#       function fails unless its own module was set up.
+#       Don't import the same name twice, or from both m and m_cache: the later
+#       import wins, each call to it then costs 1 extra tick, and it fails unless
+#       its own module was set up.
+#
+#   World size:
+#       The bounded_* moves never read the world size. They work on every farm,
+#       without request_ws_update(). Everything else needs it.
 #
 # Features:
 #	-> move_to(to_x, to_y)  : Move everywhere on the field on the shortest path by an given target coordinate; calls move_x, move_y.

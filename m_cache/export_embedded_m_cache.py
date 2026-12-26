@@ -2,8 +2,11 @@
 """Export a paste-in version of the m_cache / m movement utilities.
 
 Runs on your PC with normal Python 3 (NOT inside the game).
-The output is a code block for one world size: paste it at the top of a game
-script, then remove `from m_cache import ...` and request_ws_update().
+The output is a code block to paste at the top of a game script. The exported
+names then come from the block, so remove them from your m_cache/m import.
+
+The bounded_* moves work on every world size and don't need -w. Every other
+function is built for the one size given with -w.
 
 Each feature is one -f NAME[:input=xy|tuple][:return=true|false].
 Repeat -f (or separate features with commas).
@@ -12,6 +15,7 @@ Examples:
     python export_embedded_m_cache.py -w 32 -f move_to
     python export_embedded_m_cache.py -w 32 -f move_to:input=tuple:return=true -f get_distance
     python export_embedded_m_cache.py -w 8 -f move_x:return=true -f move_to:return=false --stdout
+    python export_embedded_m_cache.py -f bounded_move_to          (any size)
 
 A helper you request with -f is generated as its own function and reused.
 A helper you don't request is built into the feature that needs it.
@@ -20,6 +24,7 @@ See EXPORT.md for the full guide.
 """
 import argparse
 import sys
+import textwrap
 from pathlib import Path
 
 XY = ("xy",)
@@ -44,6 +49,9 @@ FEATURES = {
     "get_coordinate_by_offset": (
         XY_OR_TUPLE, (), ("get_x_axis_by_offset", "get_y_axis_by_offset")),
 }
+
+# These read no world size, so their code is the same for every size.
+SIZE_FREE = ("bounded_move_x", "bounded_move_y", "bounded_move_to")
 
 FROM_X = "from_x=get_pos_x()"
 FROM_Y = "from_y=get_pos_y()"
@@ -297,9 +305,38 @@ class Builder:
         return ["%s = (%s)" % (self.dist, ", ".join(values))], 1
 
 
+def notes(name, input_mode):
+    """What a signature alone doesn't say, for the header comment."""
+    found = []
+    if name.startswith("bounded"):
+        found.append("never wraps around the edges")
+    elif name.startswith("move"):
+        found.append("shortest way, wraps around the edges")
+    elif name.endswith("distance"):
+        found.append("shortest wrapped distance")
+    else:
+        found.append("result wraps around the edges")
+    if input_mode == "tuple":
+        pairs = {"get_distance": "tile2, tile1",
+                 "get_coordinate_by_offset": "offset, from_tile"}
+        found.append("%s: (x, y) tuples, no default"
+                     % pairs.get(name, "destination, from_tile"))
+    return found
+
+
+def wrapped(text, first="# ", rest="#   "):
+    """One long header sentence as comment lines."""
+    return textwrap.wrap(text, width=72, initial_indent=first,
+                         subsequent_indent=rest, break_on_hyphens=False)
+
+
 def command_for(ws, specs, backend):
     """The shortest command that reproduces this export."""
-    parts = ["export_embedded_m_cache.py -w %d -b %s" % (ws, backend)]
+    # A size-free block has no tables, so neither -w nor -b changes it
+    if ws is None:
+        parts = ["export_embedded_m_cache.py"]
+    else:
+        parts = ["export_embedded_m_cache.py -w %d -b %s" % (ws, backend)]
     for name, (input_mode, return_mode) in specs.items():
         text = name
         if input_mode != "xy":
@@ -311,19 +348,33 @@ def command_for(ws, specs, backend):
 
 
 def build(ws, features, backend="m_cache"):
-    """Return the code block. `features` is a list of -f values."""
-    if not 3 <= ws <= 32:
-        raise ValueError("world size must be 3 to 32")
+    """Return the code block. `features` is a list of -f values.
+
+    `ws` may be None when no requested function depends on the world size.
+    """
     specs = parse_features(features)
     # FEATURES order puts helpers before the functions that call them
     ordered = [f for f in FEATURES if f in specs]
+    locked = [f for f in ordered if f not in SIZE_FREE]
+    if not locked:
+        ws = None
+    elif ws is None:
+        raise ValueError("--world-size is required: %s depend%s on it"
+                         % (", ".join(locked), "s" if len(locked) == 1 else ""))
+    elif not 3 <= ws <= 32:
+        raise ValueError("world size must be 3 to 32")
 
-    builder = Builder(ws, backend, specs)
+    # The builder's size is never written out by size-free functions
+    builder = Builder(ws or 32, backend, specs)
     functions, signatures = [], []
     for name in ordered:
         lines = builder.function(name)
         functions += lines + [""]
-        signatures.append("#   %s -> %s" % (lines[0][4:-1], builder.returns(name)))
+        tag = "any size" if name in SIZE_FREE else str(ws)
+        signatures.append("#   [%s] %s -> %s"
+                          % (tag, lines[0][4:-1], builder.returns(name)))
+        for note in notes(name, specs[name][0]):
+            signatures += wrapped(note, "#        ", "#          ")
     used = "\n".join(functions)
 
     tables, table_ticks = [], 0
@@ -334,16 +385,28 @@ def build(ws, features, backend="m_cache"):
             tables += lines + [""]
             table_ticks += ticks
 
+    if ws is None:
+        title = "movement utilities"
+        size = ["# World size: any. Nothing in this block depends on it."]
+    else:
+        title = "%s utilities" % backend
+        size = ["# World size: %d ONLY for the functions marked [%d]." % (ws, ws),
+                "#   Re-export if the size changes."]
+        if len(locked) < len(ordered):
+            size.append("#   Functions marked [any size] work on every farm.")
+
+    total = table_ticks + len(ordered)
     header = [
         "# " + "=" * 68,
-        "# Embedded %s utilities (generated, do not edit by hand)" % backend,
-        "# World size: %d ONLY. Re-export if the size changes." % ws,
-        "# Functions:",
-    ] + signatures + [
-        "# Setup cost (estimated): %d ticks (%d tables + %d def)"
-        % (table_ticks + len(ordered), table_ticks, len(ordered)),
+        "# Embedded %s (generated, do not edit by hand)" % title,
+    ] + size + ["# Functions:"] + signatures + [
+        "# Setup cost (estimated): %d tick%s (%d tables + %d def)"
+        % (total, "" if total == 1 else "s", table_ticks, len(ordered)),
         "# Paste at the TOP LEVEL of your script (not inside if/for/while).",
-        "# Then remove the m_cache/m import and request_ws_update().",
+    ] + wrapped("Delete these names from your m_cache/m import: %s."
+                % ", ".join(ordered)) + [
+        "# If you then import nothing else from m_cache or m, delete the",
+        "#   import and request_ws_update() too.",
         "# Command: " + command_for(ws, {n: specs[n] for n in ordered}, backend),
         "# " + "=" * 68,
         "",
@@ -354,7 +417,8 @@ def build(ws, features, backend="m_cache"):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-w", "--world-size", type=int, help="3 to 32")
+    parser.add_argument("-w", "--world-size", type=int,
+                        help="3 to 32; not needed for bounded_* only")
     parser.add_argument("-f", "--features", action="append", default=[],
                         help="NAME[:input=..][:return=..]; repeat for each feature")
     parser.add_argument("-b", "--backend", choices=("m_cache", "m"), default="m_cache")
@@ -365,19 +429,22 @@ def main(argv=None):
 
     if args.list_features:
         for name, (inputs, returns, helpers) in FEATURES.items():
-            print("%s  input=%s  return=%s%s" % (
+            print("%s  input=%s  return=%s%s%s" % (
                 name, "|".join(inputs), "|".join(returns) or "true (always)",
+                "  any size" if name in SIZE_FREE else "",
                 "  helpers: " + ", ".join(helpers) if helpers else ""))
         return 0
-    if args.world_size is None or not args.features:
-        parser.error("--world-size and --features are required")
+    if not args.features:
+        parser.error("--features is required")
 
     try:
         code = build(args.world_size, args.features, args.backend)
         if args.stdout:
             sys.stdout.write(code)
             return 0
-        name = "m_embed_%d.py" % args.world_size
+        specs = parse_features(args.features)
+        size = "any" if set(specs) <= set(SIZE_FREE) else args.world_size
+        name = "m_embed_%s.py" % size
         path = Path(args.out) if args.out else Path(__file__).resolve().parent / name
         path.write_text(code, encoding="utf-8", newline="\n")
     except (ValueError, OSError) as error:

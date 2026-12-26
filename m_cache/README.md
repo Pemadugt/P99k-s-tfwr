@@ -10,7 +10,7 @@ request_ws_update()    # again after every world size change
 move_to(2, 1)
 ```
 
-Import the functions by name. A wildcard import (`from m_cache import *`) also re-imports the game's built-ins, so every built-in call in your script, `move()` and `plant()` included, costs 1 extra tick. `m` is imported the same way; see [How to import](GUIDE.md#how-to-import).
+Import the functions by name. A wildcard import (`from m_cache import *`) makes `get_time()`, `get_tick_count()` and `quick_print()` cost 1 tick per call instead of 0; `move()` and other built-ins are unchanged. `m` is imported the same way; see [How to import](GUIDE.md#how-to-import).
 
 ## Why use it?
 
@@ -18,7 +18,7 @@ Import the functions by name. A wildcard import (`from m_cache import *`) also r
 - **Keep route selection lightweight.** Instead of recalculating the wrapped delta and direction on every call, `m_cache` looks up a prepared direction sequence.
 - **Reuse known coordinates.** Pass `from_x` and `from_y` to `move_to()` when you already know the drone's position and want to avoid position reads.
 - **More than movement.** The module also provides distance calculations, wrapped coordinate offsets, and a configurable per-step operation.
-- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a single-world-size block that needs no import or setup call. See [EXPORT.md](EXPORT.md).
+- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a block that needs no import or setup call. The bounded moves it exports work on any world size; every other function is built for one size. See [EXPORT.md](EXPORT.md).
 - **Choose the right tool.** The non-caching [`m.py`](m.py) implementation has much cheaper initialization. `m_cache` pays a one-time preset cost in exchange for cheaper repeated movement and distance calls.
 
 ## See the details
@@ -36,4 +36,4 @@ Import the functions by name. A wildcard import (`from m_cache import *`) also r
 - [`export_embedded_m_cache.py`](export_embedded_m_cache.py): generates paste-in blocks on your computer.
 - [`EXPORT.md`](EXPORT.md): exporter options and limits.
 
-`request_ws_update()` is required before using movement, distance, or offset functions. Call it again if the farm size changes.
+`request_ws_update()` is required before using movement, distance, or offset functions. Call it again if the farm size changes. The one exception is [the bounded moves in `m`](GUIDE.md#bounded-moves-in-m), which don't use the world size.

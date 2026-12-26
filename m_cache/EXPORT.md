@@ -1,8 +1,17 @@
 # `export_embedded_m_cache.py`
 
-Generates a paste-in block of the `m_cache` (or `m`) utilities for **one world size**. A script using the block needs no import and no `request_ws_update()`.
+Generates a paste-in block of the `m_cache` (or `m`) utilities. The functions in the block need no import and no `request_ws_update()`.
 
 Run it on your computer with Python 3, not inside the game.
+
+## Which functions depend on the world size
+
+| Functions | World size | `-w` | Header tag |
+| --- | --- | --- | --- |
+| `bounded_move_x`, `bounded_move_y`, `bounded_move_to` | Any size | Not needed | `[any size]` |
+| Everything else | Only the size you export | Required | The size, such as `[32]` |
+
+One block can hold both kinds. The header tags each function, so you can see what stops working after `set_world_size()`.
 
 ## Quick start
 
@@ -10,19 +19,25 @@ Run it on your computer with Python 3, not inside the game.
 python export_embedded_m_cache.py -w 32 -f move_to:input=tuple:return=true -f get_distance
 ```
 
-This writes `m_embed_32.py` next to the exporter and prints its path. Then:
+This writes `m_embed_32.py` next to the exporter and prints its path. A block with only bounded moves is named `m_embed_any.py`:
+
+```bash
+python export_embedded_m_cache.py -f bounded_move_to:input=tuple:return=true
+```
+
+Then:
 
 1. Paste the block at the **top level** of your game script, above the code that uses it.
-2. Delete the `m_cache` / `m` import and any `request_ws_update()` call.
+2. Delete the exported names from your `m_cache` / `m` import. If you then import nothing else from it, delete the import and `request_ws_update()` too.
 
 ## Options
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `-w`, `--world-size` | Farm size, 3 to 32 | required |
+| `-w`, `--world-size` | Farm size, 3 to 32 | required, except for bounded moves only |
 | `-f`, `--features` | One feature and its settings; repeat for more | required |
 | `-b`, `--backend` | `m_cache` (lookup tables) or `m` (arithmetic, no tables) | `m_cache` |
-| `--out` | Output path (overwrites) | `m_embed_<size>.py` |
+| `--out` | Output path (overwrites) | `m_embed_<size>.py` or `m_embed_any.py` |
 | `--stdout` | Print the block and write no file | off |
 | `--list-features` | List the features, their settings and helpers | |
 
@@ -49,11 +64,11 @@ Exit code `0` is success. `2` means bad input, with the reason on stderr.
 
 The other features always return their value: `return=true` is accepted, `return=false` is an error.
 
-The header of each block lists the generated signatures and what they return.
+The header of each block lists every generated function with its size tag, what it returns, whether it wraps around the edges and which arguments are tuples.
 
 ### Returns
 
-`return=true` on a movement feature hands back a value the function already has, so it adds 0 ticks. `move_to` and `bounded_move_to` need `input=tuple` for it, because building a pair from `xy` input would cost 1 tick. Asking for it with `xy` input stops the export and prints how to switch. `get_coordinate_by_offset` must build its result, so it pays that tick.
+`return=true` on a movement feature hands back a value the function already has, so it adds 0 ticks. `move_to` and `bounded_move_to` need `input=tuple` for it, because building a pair from `xy` input would cost 1 tick. Asking for it with `xy` input stops the export and prints how to switch. `get_coordinate_by_offset` always creates a new `(x, y)` pair, so its cost includes that 1 tick.
 
 ### Tuple input
 
@@ -89,10 +104,10 @@ The export has no per-step operation. If your script uses an `enable_*` operatio
 
 ## Rules for the pasted block
 
-- **One size only.** Re-export after a world size change. A wrong size gives wrong routes.
+- **Mind the size tags.** A function tagged `[32]` takes wrong routes or gives wrong results on another size. Re-export after a size change. `[any size]` functions need nothing.
 - **Keep it at top level.** A `def` inside `if`, `for` or `while` costs 1 extra tick per call.
 - **One block per script.** Two blocks reuse the same function names.
-- **Don't switch to `from m_embed_32 import *`.** A wildcard import makes built-in calls such as `move()` cost 1 extra tick.
+- **Paste the block rather than importing it.** `from m_embed_32 import *` makes `get_time()`, `get_tick_count()` and `quick_print()` cost 1 tick per call.
 
 ## Measured cost
 
@@ -100,10 +115,10 @@ Size 32, `move_to` and `get_distance`, in the [TFWR_Simulator](https://github.co
 
 | Version | Setup | `move_to` | `get_distance` |
 | --- | ---: | ---: | ---: |
-| `from m_cache import *` | 164 | 407 | 6 |
-| `from m_cache import` names | 164 | 406 | 5 |
+| `from m_cache import *` | 97 | 407 | 6 |
+| `from m_cache import` names | 97 | 406 | 5 |
 | Exported, helpers built in | 38 | 406 | 5 |
 | Exported, helpers requested | 41 | 406 | 5 |
 | Exported, tuple input, stored tuples | 38 | 406 | 5 |
 
-Setup includes the import. `move_to` includes 400 ticks for its two moves.
+Setup includes the import. `move_to` includes 400 ticks for its two moves. The `*` row is 1 tick higher per call because the measurement itself uses `get_tick_count()`.

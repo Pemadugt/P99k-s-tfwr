@@ -4,11 +4,11 @@ This document records the measured tick costs and explains the trade-off between
 
 ## Summary
 
-On the tested **32×32 farm**, both utilities take the same shortest wrapped route. For the tested two-axis corner trip, `m_cache` saves **6 logic ticks** (407 total ticks versus 413 for plain `m`). Its cost is a larger first-use setup: **145 ticks** for `m_cache.request_ws_update(ws)`, compared with **2 ticks** for plain `m`.
+On the tested **32×32 farm**, both utilities take the same shortest wrapped route. For the tested two-axis corner trip, `m_cache` saves **6 logic ticks** (407 total ticks versus 413 for plain `m`). Its cost is a larger first-use setup: **76 ticks** for `m_cache.request_ws_update(ws)`, compared with **2 ticks** for plain `m`.
 
-For the tested workload, the 143-tick additional setup cost is repaid after approximately **24 comparable two-axis movement calls**, assuming a 6-tick saving per call.
+For the tested workload, the 74-tick additional setup cost is repaid after **13 comparable two-axis movement calls**, assuming a 6-tick saving per call.
 
-> **Where the figures come from.** The first version of this benchmark was measured in the game. The figures were updated on 24 December 2026, after distance presets were added, by running the same script in the [TFWR_Simulator](https://github.com/MengLeiFudge/TFWR_Simulator) headless C# simulator (game build `26732695`). On the previous code the simulator gave the same values as the in-game run. The new figures have not been re-measured in the game.
+> **Where the figures come from.** The first version of this benchmark was measured in the game. The figures were updated on 25 December 2026 by running the same script in the [TFWR_Simulator](https://github.com/MengLeiFudge/TFWR_Simulator) headless C# simulator (game build `26732695`). On an earlier version of the code the simulator gave the same values as the in-game run. The current figures have not been re-measured in the game.
 
 ## Test environment and method
 
@@ -18,7 +18,7 @@ For the tested workload, the 143-tick additional setup cost is repaid after appr
 - Tick source: in-game `get_tick_count()` with the Timing unlock
 - Movement cost: **200 ticks per `move()`**
 
-The script imports `m_cache` with `*`, which makes its built-in calls, including `get_tick_count()`, cost 1 extra tick. Some totals are therefore 1 tick higher than with named imports. Both utilities are timed the same way.
+The script imports `m_cache` with `*`, so each `get_tick_count()` and `quick_print()` call costs 1 tick. Each timed total includes one such call, which makes single measurements 1 tick higher than with named imports. Both utilities are timed the same way.
 
 The in-game benchmark script is available in [`benchmark_m_cache_vs_m.py`](benchmark_m_cache_vs_m.py). Paste its contents into The Farmer Was Replaced. For a genuine cold-start measurement, run it in a fresh program execution before another script initializes the preset module.
 
@@ -26,7 +26,7 @@ The in-game benchmark script is available in [`benchmark_m_cache_vs_m.py`](bench
 
 | Operation | `m_cache` | Plain `m` | Difference |
 | --- | ---: | ---: | ---: |
-| First `request_ws_update(ws)` | 145 | 2 | `m_cache` costs 143 more initially |
+| First `request_ws_update(ws)` | 76 | 2 | `m_cache` costs 74 more initially |
 | `get_axis_distance(0, 31)` average | **2.03** | 4.03 | `m_cache` saves 2.00 |
 | `get_distance(31, 31, 0, 0)` average | **5.03** | 9.03 | `m_cache` saves 4.00 |
 | `get_coordinate_by_offset(3, -2, 0, 31)` average | 5.03 | 5.03 | Tie |
@@ -52,27 +52,27 @@ The normal `m_cache.request_ws_update(ws)` path loads a **prebuilt preset**. Its
 
 | Prebuilt-preset stage | Ticks | What it does |
 | --- | ---: | --- |
-| `load_preset_loaders()` | **101** | Defines the `load0()` through `load32()` loader functions and initializes the per-size cache structures. |
-| First `get_delta_moves_preset(ws)` after loader setup | **44** | Runs the selected world's loader and stores its move and distance pair in the per-size cache. |
-| Same preset lookup after caching | **5** | Returns the already-loaded move table. |
-| First `request_ws_update(ws)` from a fresh run | **145** | End-to-end cold start: initializes the loader system, loads this world's presets, and updates the main module's world-size state. |
+| `_load_preset_loaders()` | **35** | Defines the `_load_world0()` through `_load_world32()` loader functions. |
+| First `load_world_policy_preset(ws)` after loader setup | **42** | Runs the selected world's loader and stores its move and distance pair in the per-size cache. |
+| Same preset lookup after caching | **5** | Returns the cached pair. |
+| First `request_ws_update(ws)` from a fresh run | **76** | End-to-end cold start: sets up the loaders, loads this world's preset and updates the main module's world-size state. |
 | Plain `m.request_ws_update(ws)` | **2** | Updates `_ws` and `_half`; it does not create any table. |
 
-**Use 145 ticks as the measured end-to-end cold-start cost.** The isolated loader and first-preset measurements total 145 ticks, matching the directly measured value. They explain the stages of the same first-use path and must not be added on top of the 145-tick result.
+**Use 76 ticks as the measured end-to-end cold-start cost.** The two separately timed stages add to 77, one more than the direct measurement, because each timing includes its own 1-tick `get_tick_count()` call. They are stages of the same first-use path and must not be added on top of the 76 ticks.
 
-These stages do not include the import itself. `get_delta_moves_preset()` and `get_distance_preset()` are two more `def`s in `m_cache_presets`, so importing the module costs 2 ticks more than before they were added.
+These figures do not include the import. With named imports of `request_ws_update` and `move_to`, importing costs 22 ticks for `m_cache` and 15 for `m`.
 
 ### Alternative: compute a preset
 
-`compute_delta_presets()` is a separate path, not part of normal `m_cache.request_ws_update()` startup. Its measured costs were:
+`compute_world_policy_presets()` is a separate path, not part of `m_cache.request_ws_update()`. Its measured costs were:
 
 | Compute-preset stage | Ticks | What it does |
 | --- | ---: | --- |
-| `load_computing_compoments()` | **38** | Initializes reusable East/North and West/South direction templates and the computed-preset dictionary. |
-| First `compute_delta_presets(ws, half)` after component setup | **76** | Builds and caches the table for this world size. |
-| Same computed-preset lookup after caching | **5** | Returns the previously computed table. |
+| `_load_computing_components()` | **37** | Builds the reusable East/North and West/South direction templates. |
+| First `compute_world_policy_presets(ws)` after component setup | **147** | Builds both tables for this world size, as lists, and caches them. |
+| Same computed-preset lookup after caching | **4** | Returns the previously computed pair. |
 
-The measured component setup plus first build is **114 ticks** (38 + 76). That is 31 ticks below the 145-tick prebuilt cold-start measurement in this run. However, this is not a fully apples-to-apples replacement test: normal `request_ws_update()` installs the selected tables into the active `_delta_moves` and `_dist`, while the benchmark times the compute function returning its own move table. It builds no distance table. The computed path is an alternative/debug path and is not used by normal movement unless explicitly wired in.
+Setup plus first build is **184 ticks**, well above the 76 of the prebuilt path. The computed path is for debugging and for seeing how the presets were generated; normal movement does not use it.
 
 The prebuilt loader path and computed-preset path are alternatives. **Do not add their costs together.**
 
@@ -81,25 +81,25 @@ The prebuilt loader path and computed-preset path are alternatives. **Do not add
 The measured additional first-use cost of `m_cache` compared with plain `m` is:
 
 ```text
-145 - 2 = 143 ticks
+76 - 2 = 74 ticks
 ```
 
 For the tested two-axis `move_to()` pattern, `m_cache` saves about 6 ticks per call:
 
 ```text
-ceil(143 / 6) = 24 movement calls
+ceil(74 / 6) = 13 movement calls
 ```
 
-At 23 calls, the savings total 138 ticks, leaving `m_cache` 5 ticks behind. At 24 calls, the savings total 144 ticks, putting it 1 tick ahead.
+At 12 calls, the savings total 72 ticks, leaving `m_cache` 2 ticks behind. At 13 calls, the savings total 78 ticks, putting it 4 ticks ahead. Counting the 7 extra ticks of the import as well, break-even moves to 14 calls.
 
-| Repeated operation | Saving per call | Calls to repay 143 ticks |
+| Repeated operation | Saving per call | Calls to repay 74 ticks |
 | --- | ---: | ---: |
-| Two-axis `move_to()` like this benchmark | 6 ticks | **24** |
-| `get_distance()` | 4 ticks | **36** |
-| `get_axis_distance()` | 2 ticks | **72** |
+| Two-axis `move_to()` like this benchmark | 6 ticks | **13** |
+| `get_distance()` | 4 ticks | **19** |
+| `get_axis_distance()` | 2 ticks | **37** |
 | `get_coordinate_by_offset()` | 0 ticks | No payback from this helper alone |
 
-For mixed workloads, add the savings from each operation. The cache pays for itself once accumulated savings reach at least 143 ticks. This is specific to the measured 32×32 workload and should not be treated as a universal threshold for every farm size or route pattern.
+For mixed workloads, add the savings from each operation. The cache pays for itself once accumulated savings reach at least 74 ticks. This is specific to the measured 32×32 workload and should not be treated as a universal threshold for every farm size or route pattern.
 
 ## Functional differences to consider
 
@@ -107,7 +107,7 @@ For mixed workloads, add the savings from each operation. The cache pays for its
 - **Offset calculation is effectively identical.** Both use modulo arithmetic, which matches the measured tie.
 - **Plain `m` still stores world-size values.** “Non-caching” means it does not cache a route for every possible coordinate delta. It still stores `_ws` and `_half` after initialization.
 
-`m.py` now reads the size with `get_world_size()` when the argument is omitted.
+`m.request_ws_update()` reads `get_world_size()` when the argument is omitted.
 
 ## Earlier operation-cost-model comparisons
 
