@@ -12,7 +12,8 @@ Setup takes two steps, and the file names must match exactly because `m_cache` i
 | File | Role | Do you import it? |
 | --- | --- | --- |
 | `m_cache` | The main module: movement, distance and offset functions | Yes, this is the only import you need |
-| `m_cache_presets` | Dependency: stores the move and distance tables for each world size, and can also compute them | No, `m_cache` loads it for you |
+| `m_cache_presets` | Dependency: stores the move and distance tables for each world size | No, `m_cache` loads it for you |
+| `m_cache_presets_compute` | Optional, for debugging: builds the same tables with loops. Not needed to use `m_cache` | Only to inspect or check the tables |
 
 The module supports world sizes from 3 to 32, so keep the farm at 3 or larger.
 
@@ -434,7 +435,13 @@ Every step reuses the same shared direction pair, `(East, North)` or `(West, Sou
 
 ### Loading and caching
 
-`request_ws_update()` asks `m_cache_presets` for both tables through `load_world_policy_preset(ws)`, which returns `(delta_moves, distances)`. The first request sets up the loaders, the first request for each size runs that size's loader once, and the pair is stored. Sizes 3 to 32 have embedded tables. Each size has its own loader, `_load_worldN`. Sizes 0 to 2 are not supported.
+`request_ws_update()` asks `m_cache_presets` for both tables through `load_world_policy_preset(ws)`, which returns `(delta_moves, distances)`. The first request for each size builds that size's tables, and the pair is stored. Later requests return the stored pair.
+
+The loader is a single function. It narrows down the size with `if`/`else` (32 is tested first), and each branch writes its tables out as tuple literals, so only the branch for your size runs.
+
+The tables are built from shared runs of steps: `_ne3` is three `(East, North)` pairs and `_sw3` is three `(West, South)` pairs. Sizes up to 17 only need runs of up to 8 steps, so only those are built at import. Sizes 18 to 32 build the longer runs, 9 to 16 steps, when they are loaded.
+
+Sizes 3 to 32 have embedded tables. Other values are not checked and give wrong tables.
 
 ### Writing your own inline loops
 
@@ -458,7 +465,15 @@ for dx, _ in moves[to_x - from_x]:
 
 ### Generating tables at run time
 
-`compute_world_policy_presets(ws)` in `m_cache_presets` builds the same pair from two small component tables, as lists instead of tuples. It is how the embedded presets were produced, and `m_cache` does not call it. It shares the cache with `load_world_policy_preset()`, so whichever runs first for a size decides what both return. The embedded tables stop at size 32 and the component tables hold up to 16 steps per direction, so a larger farm needs both extended.
+`compute_world_policy_presets(ws)` in `m_cache_presets_compute` builds the same pair with loops, from two small component tables, as lists instead of tuples. It is how the embedded presets were produced. `m_cache` does not import it, so it costs nothing unless you import it yourself.
+
+```python
+from m_cache_presets_compute import compute_world_policy_presets
+
+delta_moves, distances = compute_world_policy_presets(get_world_size())
+```
+
+It shares its cache with `load_world_policy_preset()`, so whichever runs first for a size decides what both return. To check the embedded tables against computed ones, remove the size from `_universal_delta_moves_dict` between the two calls. The component tables hold up to 16 steps per direction, so a farm larger than 32 needs them extended along with the embedded tables.
 
 ## Troubleshooting and FAQ
 
@@ -468,7 +483,7 @@ Most problems come from a handful of causes, listed here with their fixes.
 | --- | --- | --- |
 | Import error naming `m_cache_presets` | The second file has a different name | Name it exactly `m_cache_presets` |
 | Moves go wrong, error messages, odd distances | `request_ws_update()` never ran, or the world size changed since | Call `request_ws_update(get_world_size())` first, and again after any size change |
-| Nonsense results on a tiny farm | request_ws_update(ws) is called with ws smaller than 3 | Use sizes 3 to 32 |
+| Nonsense results after `request_ws_update(ws)` | `ws` is outside 3 to 32. The value is not checked: below 3 loads size 3's tables, above 32 loads size 31's | Use sizes 3 to 32 |
 | Drone stops short or goes the wrong way in a maze or with the dinosaur hat | m_cache assumes an open, wrapping farm and does not check what `move()` returns | Use plain `move()` there |
 | List index error during a move | A coordinate is outside `0` to `ws - 1`, or the world size is out of date | Check the target, and call `request_ws_update()` after size changes |
 | Drone ends on the wrong tile | `from_x` or `from_y` is out of date | Update them after every move, or leave them out |

@@ -1,9 +1,13 @@
+# 0. Import cost: m_cache pulls in m_cache_presets, which builds its shared step runs.
+start = get_tick_count()
 from m_cache import *
-from m_cache_presets import _load_preset_loaders
+import_ticks = get_tick_count() - start
+quick_print("m_cache import:", import_ticks)
+
 from m_cache_presets import load_world_policy_preset
-from m_cache_presets import _load_computing_components
-from m_cache_presets import compute_world_policy_presets
 from m_cache_presets import _universal_delta_moves_dict
+from m_cache_presets_compute import _load_computing_components
+from m_cache_presets_compute import compute_world_policy_presets
 
 ws = get_world_size()
 half = ws // 2
@@ -17,12 +21,7 @@ cold_request_ticks = get_tick_count() - start
 quick_print("m_cache first request_ws_update:", cold_request_ticks)
 
 # 2. Isolate the prebuilt preset stages.
-# This rebuilds the loader functions; the pop() empties this size's cache entry.
-start = get_tick_count()
-_load_preset_loaders()
-loader_setup_ticks = get_tick_count() - start
-quick_print("_load_preset_loaders setup:", loader_setup_ticks)
-
+# The pop() empties this size's cache entry, so the loader builds it again.
 _universal_delta_moves_dict.pop(ws)
 start = get_tick_count()
 loaded_preset = load_world_policy_preset(ws)

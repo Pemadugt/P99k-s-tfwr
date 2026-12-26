@@ -29,7 +29,8 @@ Import the functions by name. A wildcard import (`from m_cache import *`) makes 
 ## Repository files
 
 - [`m_cache.py`](m_cache.py): cached movement utility.
-- [`m_cache_presets.py`](m_cache_presets.py): prebuilt movement and distance presets, and the preset computation.
+- [`m_cache_presets.py`](m_cache_presets.py): prebuilt movement and distance presets.
+- [`m_cache_presets_compute.py`](m_cache_presets_compute.py): optional, builds the same presets with loops for debugging.
 - [`m.py`](m.py): non-caching movement utility version for lightweight scripts and comparisons.
 - [`GUIDE.md`](GUIDE.md): usage documentation.
 - [`BENCHMARK.md`](BENCHMARK.md): performance results and analysis.

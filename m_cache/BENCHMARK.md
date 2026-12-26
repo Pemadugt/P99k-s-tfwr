@@ -4,9 +4,9 @@ This document records the measured tick costs and explains the trade-off between
 
 ## Summary
 
-On the tested **32×32 farm**, both utilities take the same shortest wrapped route. For the tested two-axis corner trip, `m_cache` saves **6 logic ticks** (407 total ticks versus 413 for plain `m`). Its cost is a larger first-use setup: **76 ticks** for `m_cache.request_ws_update(ws)`, compared with **2 ticks** for plain `m`.
+On the tested **32×32 farm**, both utilities take the same shortest wrapped route. For the tested two-axis corner trip, `m_cache` saves **6 logic ticks** (407 total ticks versus 413 for plain `m`). Its cost is a larger first-use setup: **56 ticks** to import it and call `request_ws_update(ws)`, compared with **17 ticks** for plain `m`.
 
-For the tested workload, the 74-tick additional setup cost is repaid after **13 comparable two-axis movement calls**, assuming a 6-tick saving per call.
+For the tested workload, the 39-tick additional setup cost is repaid after **7 comparable two-axis movement calls**, assuming a 6-tick saving per call.
 
 > **Where the figures come from.** The first version of this benchmark was measured in the game. The figures were updated on 25 December 2026 by running the same script in the [TFWR_Simulator](https://github.com/MengLeiFudge/TFWR_Simulator) headless C# simulator (game build `26732695`). On an earlier version of the code the simulator gave the same values as the in-game run. The current figures have not been re-measured in the game.
 
@@ -20,13 +20,14 @@ For the tested workload, the 74-tick additional setup cost is repaid after **13 
 
 The script imports `m_cache` with `*`, so each `get_tick_count()` and `quick_print()` call costs 1 tick. Each timed total includes one such call, which makes single measurements 1 tick higher than with named imports. Both utilities are timed the same way.
 
-The in-game benchmark script is available in [`benchmark_m_cache_vs_m.py`](benchmark_m_cache_vs_m.py). Paste its contents into The Farmer Was Replaced. For a genuine cold-start measurement, run it in a fresh program execution before another script initializes the preset module.
+The in-game benchmark script is available in [`benchmark_m_cache_vs_m.py`](benchmark_m_cache_vs_m.py). Paste its contents into The Farmer Was Replaced. The script also needs `m_cache`, `m_cache_presets` and `m_cache_presets_compute` in the game. For a genuine cold-start measurement, run it in a fresh program execution before another script initializes the preset module.
 
 ## `m_cache` versus plain `m`
 
 | Operation | `m_cache` | Plain `m` | Difference |
 | --- | ---: | ---: | ---: |
-| First `request_ws_update(ws)` | 76 | 2 | `m_cache` costs 74 more initially |
+| Import of `request_ws_update` and `move_to` | 32 | 15 | `m_cache` costs 17 more initially |
+| First `request_ws_update(ws)` | 24 | 2 | `m_cache` costs 22 more initially |
 | `get_axis_distance(0, 31)` average | **2.03** | 4.03 | `m_cache` saves 2.00 |
 | `get_distance(31, 31, 0, 0)` average | **5.03** | 9.03 | `m_cache` saves 4.00 |
 | `get_coordinate_by_offset(3, -2, 0, 31)` average | 5.03 | 5.03 | Tie |
@@ -48,19 +49,30 @@ The repeated averages include the benchmark loop's small per-iteration overhead.
 
 ## Preset initialization and lookup costs
 
-The normal `m_cache.request_ws_update(ws)` path loads a **prebuilt preset**. Its measured costs were:
+The normal `m_cache.request_ws_update(ws)` path loads a **prebuilt preset**. Its measured costs on a 32×32 farm were:
 
 | Prebuilt-preset stage | Ticks | What it does |
 | --- | ---: | --- |
-| `_load_preset_loaders()` | **35** | Defines the `_load_world0()` through `_load_world32()` loader functions. |
-| First `load_world_policy_preset(ws)` after loader setup | **42** | Runs the selected world's loader and stores its move and distance pair in the per-size cache. |
+| `import` of `m_cache` | **32** | Loads both modules and builds the step runs shared by sizes up to 17. |
+| First `request_ws_update(ws)` | **24** | Loads this world's preset and updates the main module's world-size state. |
+| `load_world_policy_preset(ws)` for a size not yet cached | **25** | Builds the longer step runs and this world's tables, and caches the pair. |
 | Same preset lookup after caching | **5** | Returns the cached pair. |
-| First `request_ws_update(ws)` from a fresh run | **76** | End-to-end cold start: sets up the loaders, loads this world's preset and updates the main module's world-size state. |
-| Plain `m.request_ws_update(ws)` | **2** | Updates `_ws` and `_half`; it does not create any table. |
 
-**Use 76 ticks as the measured end-to-end cold-start cost.** The two separately timed stages add to 77, one more than the direct measurement, because each timing includes its own 1-tick `get_tick_count()` call. They are stages of the same first-use path and must not be added on top of the 76 ticks.
+The last two rows are measured by the benchmark script, so they include 1 tick for its `get_tick_count()` call and 1 tick because it imports `load_world_policy_preset` a second time. In a script without those, they are 2 ticks lower. The first preset load is part of `request_ws_update()`; **do not add it on top**.
 
-These figures do not include the import. With named imports of `request_ws_update` and `move_to`, importing costs 22 ticks for `m_cache` and 15 for `m`.
+### Setup cost by world size
+
+Import plus the first `request_ws_update()`, with named imports:
+
+| World size | Import | First request | Total |
+| --- | ---: | ---: | ---: |
+| 3 – 16 | 32 | 19 | **51** |
+| 17 | 32 | 17 | **49** |
+| 18 – 23, 25 – 30 | 32 | 34 | **66** |
+| 24, 31 | 32 | 32 | **64** |
+| 32 | 32 | 24 | **56** |
+
+Sizes 18 and above cost more because they build the longer step runs. Size 32 is tested first, so it spends less time choosing its branch.
 
 ### Alternative: compute a preset
 
@@ -72,34 +84,34 @@ These figures do not include the import. With named imports of `request_ws_updat
 | First `compute_world_policy_presets(ws)` after component setup | **147** | Builds both tables for this world size, as lists, and caches them. |
 | Same computed-preset lookup after caching | **4** | Returns the previously computed pair. |
 
-Setup plus first build is **184 ticks**, well above the 76 of the prebuilt path. The computed path is for debugging and for seeing how the presets were generated; normal movement does not use it.
+Setup plus first build is **184 ticks** on a 32×32 farm, well above the 24 of `request_ws_update()` with a prebuilt preset. The computed path lives in `m_cache_presets_compute`, which `m_cache` does not import. It is for debugging and for seeing how the presets were generated.
 
 The prebuilt loader path and computed-preset path are alternatives. **Do not add their costs together.**
 
 ## Break-even point
 
-The measured additional first-use cost of `m_cache` compared with plain `m` is:
+The measured additional first-use cost of `m_cache` compared with plain `m` on a 32×32 farm, counting imports, is:
 
 ```text
-76 - 2 = 74 ticks
+(32 + 24) - (15 + 2) = 39 ticks
 ```
 
 For the tested two-axis `move_to()` pattern, `m_cache` saves about 6 ticks per call:
 
 ```text
-ceil(74 / 6) = 13 movement calls
+ceil(39 / 6) = 7 movement calls
 ```
 
-At 12 calls, the savings total 72 ticks, leaving `m_cache` 2 ticks behind. At 13 calls, the savings total 78 ticks, putting it 4 ticks ahead. Counting the 7 extra ticks of the import as well, break-even moves to 14 calls.
+At 6 calls, the savings total 36 ticks, leaving `m_cache` 3 ticks behind. At 7 calls, the savings total 42 ticks, putting it 3 ticks ahead.
 
-| Repeated operation | Saving per call | Calls to repay 74 ticks |
+| Repeated operation | Saving per call | Calls to repay 39 ticks |
 | --- | ---: | ---: |
-| Two-axis `move_to()` like this benchmark | 6 ticks | **13** |
-| `get_distance()` | 4 ticks | **19** |
-| `get_axis_distance()` | 2 ticks | **37** |
+| Two-axis `move_to()` like this benchmark | 6 ticks | **7** |
+| `get_distance()` | 4 ticks | **10** |
+| `get_axis_distance()` | 2 ticks | **20** |
 | `get_coordinate_by_offset()` | 0 ticks | No payback from this helper alone |
 
-For mixed workloads, add the savings from each operation. The cache pays for itself once accumulated savings reach at least 74 ticks. This is specific to the measured 32×32 workload and should not be treated as a universal threshold for every farm size or route pattern.
+For mixed workloads, add the savings from each operation. The cache pays for itself once accumulated savings reach the extra setup cost. That cost depends on the world size (see the table above), and the savings depend on the route pattern.
 
 ## Functional differences to consider
 
@@ -149,4 +161,4 @@ The older community comparisons came from a 2024 [Steam discussion](https://stea
 - Choose **`m_cache`** for long-running scripts that repeatedly move between arbitrary coordinates or call distance helpers. Its preset setup is paid back by repeated calls.
 - Choose **plain `m`** for short scripts, infrequent movement, or workloads dominated by coordinate offsets where the cache does not provide a measured per-call saving.
 - For predictable full-field sweeps, direct `move()` calls may be simpler and cheaper than either utility.
-- These utilities assume an open, wrapping farm. They are not intended for mazes or the dinosaur hat. The preset range is world sizes 3 through 32, with coordinates from `0` through `ws - 1`.
+- These utilities assume an open, wrapping farm. They are not intended for mazes or the dinosaur hat. The preset range is world sizes 3 through 32, with coordinates from `0` through `ws - 1`. Other sizes are not checked.
