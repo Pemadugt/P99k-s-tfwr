@@ -392,7 +392,7 @@ for i in range(ws):
 `export_embedded_m_cache.py` runs on your computer and writes the functions you choose as one block. Paste it at the top of your script, and delete the exported names from your `m` or `m_cache` import.
 
 - **Bounded moves** work on every world size.
-- **Everything else** is built for the one size you export, and the block's header tags each function with it.
+- **Everything else** is built for the sizes you give with `-w`, and the block's header tags each function with them. With several sizes, such as `-w 8,16,32`, the block has its own `request_ws_update()` to switch between them.
 
 A `move_to` step costs the same as with the module; the saving is in setup. See [EXPORT.md](EXPORT.md).
 

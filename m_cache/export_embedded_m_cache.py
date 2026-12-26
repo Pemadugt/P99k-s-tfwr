@@ -6,7 +6,8 @@ The output is a code block to paste at the top of a game script. The exported
 names then come from the block, so remove them from your m_cache/m import.
 
 The bounded_* moves work on every world size and don't need -w. Every other
-function is built for the one size given with -w.
+function is built for the size given with -w. Give several sizes (-w 8,16,32)
+and the block gets its own request_ws_update() to switch between them.
 
 Each feature is one -f NAME[:input=xy|tuple][:return=true|false].
 Repeat -f (or separate features with commas).
@@ -16,6 +17,7 @@ Examples:
     python export_embedded_m_cache.py -w 32 -f move_to:input=tuple:return=true -f get_distance
     python export_embedded_m_cache.py -w 8 -f move_x:return=true -f move_to:return=false --stdout
     python export_embedded_m_cache.py -f bounded_move_to          (any size)
+    python export_embedded_m_cache.py -w 8,16,32 -f move_to       (switchable)
 
 A helper you request with -f is generated as its own function and reused.
 A helper you don't request is built into the feature that needs it.
@@ -23,6 +25,7 @@ A helper you don't request is built into the feature that needs it.
 See EXPORT.md for the full guide.
 """
 import argparse
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -119,14 +122,42 @@ def parse_features(texts):
     return specs
 
 
+def size_list(ws):
+    """None, a size, "8,16" or a list of those -> sorted sizes, no repeats."""
+    values = [] if ws is None else ws if isinstance(ws, (list, tuple)) else [ws]
+    sizes = set()
+    for value in values:
+        for item in str(value).split(","):
+            if not item.strip():
+                continue
+            if not item.strip().isdigit() or not 3 <= int(item) <= 32:
+                raise ValueError("world size must be 3 to 32, not %s" % item)
+            sizes.add(int(item))
+    return sorted(sizes)
+
+
+def repeated(name, count):
+    """Source for a tuple holding `name` `count` times."""
+    return "(" + ", ".join([name] * count) + ("," if count == 1 else "") + ")"
+
+
+def distances(size):
+    return "(%s)" % ", ".join(str(min(d, size - d)) for d in range(size))
+
+
 class Builder:
-    def __init__(self, ws, backend, specs):
-        self.ws = ws
-        self.half = ws // 2
+    def __init__(self, size, backend, specs):
+        """`size` is the one world size, or None to read it from globals."""
+        self.size = size
         self.backend = backend
         self.specs = specs
-        self.policy = "world%d_policy" % ws
-        self.dist = "world%d_dist" % ws
+        if size is None:
+            self.ws, self.half = "_ws", "_half"
+            self.policy, self.dist = "_policy", "_dist"
+        else:
+            self.ws, self.half = str(size), str(size // 2)
+            self.policy = "world%d_policy" % size
+            self.dist = "world%d_dist" % size
 
     # ---------------- movement ----------------
     def loop(self, head, direction):
@@ -140,11 +171,11 @@ class Builder:
             return self.loop(head, "d")
         delta = "delta_" + axis
         return (
-            ["%s = (%s - %s) %% %d" % (delta, to, frm, self.ws),
-             "if %s <= %d:" % (delta, self.half)]
+            ["%s = (%s - %s) %% %s" % (delta, to, frm, self.ws),
+             "if %s <= %s:" % (delta, self.half)]
             + indent(self.loop("for _ in range(%s):" % delta, positive))
             + ["else:"]
-            + indent(self.loop("for _ in range(%d, %s, -1):" % (self.ws, delta), negative))
+            + indent(self.loop("for _ in range(%s, %s, -1):" % (self.ws, delta), negative))
         )
 
     def bounded_axis(self, axis):
@@ -178,11 +209,11 @@ class Builder:
         """Statements that set `result` to the wrapped distance (m backend)."""
         delta = "delta_" + result
         return [
-            "%s = (%s - %s) %% %d" % (delta, a, b, self.ws),
-            "if %s <= %d:" % (delta, self.half),
+            "%s = (%s - %s) %% %s" % (delta, a, b, self.ws),
+            "if %s <= %s:" % (delta, self.half),
             "\t%s = %s" % (result, delta),
             "else:",
-            "\t%s = %d - %s" % (result, self.ws, delta),
+            "\t%s = %s - %s" % (result, self.ws, delta),
         ]
 
     # ---------------- functions ----------------
@@ -253,7 +284,7 @@ class Builder:
         elif name in ("get_x_axis_by_offset", "get_y_axis_by_offset"):
             axis = name[4]
             head = "def %s(offset, from_%s=get_pos_%s()):" % (name, axis, axis)
-            body = ["return (from_%s + offset) %% %d" % (axis, ws)]
+            body = ["return (from_%s + offset) %% %s" % (axis, ws)]
 
         elif name == "get_coordinate_by_offset":
             if tuple_in:
@@ -268,7 +299,7 @@ class Builder:
                 if helper in self.specs:
                     values.append("%s(offset_%s, from_%s)" % (helper, axis, axis))
                 else:
-                    values.append("(from_%s + offset_%s) %% %d" % (axis, axis, ws))
+                    values.append("(from_%s + offset_%s) %% %s" % (axis, axis, ws))
             body += ["return " + ", ".join(values)]
 
         return [head] + indent(body)
@@ -289,20 +320,78 @@ class Builder:
     # ---------------- tables ----------------
     def move_table(self):
         """Return (lines, setup_ticks). Index = target - current."""
-        east, west = "_w%d_en" % self.ws, "_w%d_ws" % self.ws
+        east, west = "_w%d_en" % self.size, "_w%d_ws" % self.size
         lines = ["%s = (East, North)" % east, "%s = (West, South)" % west,
                  "%s = (" % self.policy]
-        for d in range(self.ws):
-            pair, count = (east, d) if d <= self.half else (west, self.ws - d)
-            inner = ", ".join([pair] * count) + ("," if count == 1 else "")
-            lines.append("\t(%s)," % inner)
+        for d in range(self.size):
+            far = d > self.size // 2
+            pair, count = (west, self.size - d) if far else (east, d)
+            lines.append("\t%s," % repeated(pair, count))
         lines.append(")")
         # 2 pairs + one tuple per entry + the outer tuple
-        return lines, self.ws + 3
+        return lines, self.size + 3
 
     def dist_table(self):
-        values = [str(min(d, self.ws - d)) for d in range(self.ws)]
-        return ["%s = (%s)" % (self.dist, ", ".join(values))], 1
+        return ["%s = %s" % (self.dist, distances(self.size))], 1
+
+
+def shared_tables(sizes, moves, dists):
+    """Tables for several sizes. Return (lines, setup_ticks)."""
+    lines, ticks = [], 0
+    if moves:
+        lines = ["# _neN: N steps of (East, North). _swN: N steps of (West, South).",
+                 "_ne = (East, North)", "_sw = (West, South)"]
+        longest_ne = max(size // 2 for size in sizes)
+        longest_sw = max((size - 1) // 2 for size in sizes)
+        lines += ["_ne%d = %s" % (n, repeated("_ne", n))
+                  for n in range(longest_ne + 1)]
+        lines += ["_sw%d = %s" % (n, repeated("_sw", n))
+                  for n in range(1, longest_sw + 1)]
+        ticks = len(lines) - 1  # every line but the comment builds a tuple
+    lines.append("# world size: " + ("(delta_moves, distances)" if moves and dists
+                                    else "delta_moves" if moves else "distances"))
+    lines.append("_tables = {")
+    for size in sizes:
+        parts = []
+        if moves:
+            parts.append("(%s)" % ", ".join(
+                "_ne%d" % d if d <= size // 2 else "_sw%d" % (size - d)
+                for d in range(size)))
+        if dists:
+            parts.append(distances(size))
+        value = parts[0] if len(parts) == 1 else "(%s, %s)" % tuple(parts)
+        lines.append("\t%d: %s," % (size, value))
+        ticks += len(parts) + (len(parts) == 2)
+    lines.append("}")
+    # The dictionary costs 1 tick, plus 1 per entry
+    return lines, ticks + 1 + len(sizes)
+
+
+def requester(moves, dists, needs_ws, needs_half):
+    """The block's own request_ws_update(). Return (lines, what it returns)."""
+    names = [name for name, used in (("_ws", needs_ws), ("_half", needs_half),
+                                     ("_policy", moves), ("_dist", dists)) if used]
+    body = ["global " + name for name in names]
+    if needs_ws:
+        body.append("_ws = new_ws")
+    if needs_half:
+        body.append("_half = new_ws // 2")
+    if moves and dists:
+        body += ["world_policy = _tables[new_ws]",
+                 "_policy, _dist = world_policy",
+                 "return world_policy"]
+        returns = "(delta_moves, distances)"
+    elif moves or dists:
+        name = "_policy" if moves else "_dist"
+        body += ["%s = _tables[new_ws]" % name, "return " + name]
+        returns = "delta_moves" if moves else "distances"
+    elif needs_half:
+        body.append("return _half")
+        returns = "ws // 2"
+    else:
+        returns = "None"
+    head = "def request_ws_update(new_ws=get_world_size()):"
+    return [head] + indent(body), returns
 
 
 def notes(name, input_mode):
@@ -330,13 +419,14 @@ def wrapped(text, first="# ", rest="#   "):
                          subsequent_indent=rest, break_on_hyphens=False)
 
 
-def command_for(ws, specs, backend):
+def command_for(sizes, specs, backend):
     """The shortest command that reproduces this export."""
     # A size-free block has no tables, so neither -w nor -b changes it
-    if ws is None:
+    if not sizes:
         parts = ["export_embedded_m_cache.py"]
     else:
-        parts = ["export_embedded_m_cache.py -w %d -b %s" % (ws, backend)]
+        parts = ["export_embedded_m_cache.py -w %s -b %s"
+                 % (",".join(map(str, sizes)), backend)]
     for name, (input_mode, return_mode) in specs.items():
         text = name
         if input_mode != "xy":
@@ -347,78 +437,143 @@ def command_for(ws, specs, backend):
     return " ".join(parts)
 
 
+def size_header(sizes, tag, has_tables, has_free):
+    """The header lines that say where the block works."""
+    if not sizes:
+        return ["# World size: any. Nothing in this block depends on it."]
+    if len(sizes) == 1:
+        lines = ["# World size: %s ONLY for the functions marked [%s]." % (tag, tag),
+                 "#   Re-export if the size changes."]
+    else:
+        if has_tables:
+            lines = wrapped("World sizes: %s ONLY, for the functions marked [%s]."
+                            % (", ".join(map(str, sizes)), tag))
+        else:
+            lines = ["# World size: 3 to 32, for the functions marked [3-32]."]
+        lines += wrapped("Call request_ws_update() after every world size change. "
+                         "The last line of the block calls it once for you.")
+        if has_tables:
+            lines += wrapped("The farm must be one of the listed sizes at that "
+                             "point and at every later call, or it stops with "
+                             "an error.")
+    if has_free:
+        lines.append("#   Functions marked [any size] work on every farm.")
+    return lines
+
+
+def removal_notes(names, multi, backend):
+    """What to change in the user's own import lines."""
+    lines = wrapped("Delete these names from your m_cache/m import: %s."
+                    % ", ".join(names))
+    if not multi:
+        return lines + [
+            "# If you then import nothing else from m_cache or m, delete the",
+            "#   import and request_ws_update() too."]
+    return lines + wrapped(
+        "If you still use other names from the module, load it with `import %s` "
+        "and call %s.request_ws_update() as well, so that it doesn't replace "
+        "this block's function." % (backend, backend))
+
+
 def build(ws, features, backend="m_cache"):
     """Return the code block. `features` is a list of -f values.
 
-    `ws` may be None when no requested function depends on the world size.
+    `ws` is one size or several (a list, or "8,16,32"). It may be None when no
+    requested function depends on the world size.
     """
     specs = parse_features(features)
     # FEATURES order puts helpers before the functions that call them
     ordered = [f for f in FEATURES if f in specs]
     locked = [f for f in ordered if f not in SIZE_FREE]
+    sizes = size_list(ws)
     if not locked:
-        ws = None
-    elif ws is None:
+        sizes = []
+    elif not sizes:
         raise ValueError("--world-size is required: %s depend%s on it"
                          % (", ".join(locked), "s" if len(locked) == 1 else ""))
-    elif not 3 <= ws <= 32:
-        raise ValueError("world size must be 3 to 32")
+    multi = len(sizes) > 1
 
-    # The builder's size is never written out by size-free functions
-    builder = Builder(ws or 32, backend, specs)
-    functions, signatures = [], []
+    # A size-free block never writes the builder's size out, so any will do
+    builder = Builder(None if multi else (sizes or [32])[0], backend, specs)
+    built = {name: builder.function(name) for name in ordered}
+    used = "\n".join(line for lines in built.values() for line in lines)
+
+    def uses(word):
+        return re.search(r"\b%s\b" % word, used) is not None
+
+    moves, dists = uses(builder.policy), uses(builder.dist)
+    tables, table_ticks = [], 0
+    setup, last, returns = [], [], None
+    if multi:
+        if moves or dists:
+            lines, table_ticks = shared_tables(sizes, moves, dists)
+            tables = lines + [""]
+        setup, returns = requester(moves, dists, uses("_ws"), uses("_half"))
+        setup.append("")
+        last = ["# Set up for the current world size", "request_ws_update()"]
+    else:
+        for wanted, make in ((moves, builder.move_table),
+                             (dists, builder.dist_table)):
+            if wanted:
+                lines, ticks = make()
+                tables += lines + [""]
+                table_ticks += ticks
+
+    tag = ",".join(map(str, sizes))
+    if multi and not tables:
+        tag = "3-32"
+    signatures = []
+    if multi:
+        signatures += [
+            "#   [%s] request_ws_update(new_ws=get_world_size()) -> %s"
+            % (tag, returns),
+            "#        call it again after every world size change"]
+    functions = []
     for name in ordered:
-        lines = builder.function(name)
+        lines = built[name]
         functions += lines + [""]
-        tag = "any size" if name in SIZE_FREE else str(ws)
         signatures.append("#   [%s] %s -> %s"
-                          % (tag, lines[0][4:-1], builder.returns(name)))
+                          % ("any size" if name in SIZE_FREE else tag,
+                             lines[0][4:-1], builder.returns(name)))
         for note in notes(name, specs[name][0]):
             signatures += wrapped(note, "#        ", "#          ")
-    used = "\n".join(functions)
 
-    tables, table_ticks = [], 0
-    for marker, make in ((builder.policy, builder.move_table),
-                         (builder.dist, builder.dist_table)):
-        if marker + "[" in used:
-            lines, ticks = make()
-            tables += lines + [""]
-            table_ticks += ticks
-
-    if ws is None:
-        title = "movement utilities"
-        size = ["# World size: any. Nothing in this block depends on it."]
-    else:
+    if sizes:
         title = "%s utilities" % backend
-        size = ["# World size: %d ONLY for the functions marked [%d]." % (ws, ws),
-                "#   Re-export if the size changes."]
-        if len(locked) < len(ordered):
-            size.append("#   Functions marked [any size] work on every farm.")
+    else:
+        title = "movement utilities"
 
-    total = table_ticks + len(ordered)
+    defs = len(ordered) + multi
+    # The first call reads the world size, then looks a table up (or halves it)
+    first_call = (1 + (tables != [] or uses("_half"))) if multi else 0
+    total = table_ticks + defs + first_call
+    parts = "%d tables + %d def" % (table_ticks, defs)
+    if multi:
+        parts += " + %d first call" % first_call
+
+    names = (["request_ws_update"] if multi else []) + ordered
     header = [
         "# " + "=" * 68,
         "# Embedded %s (generated, do not edit by hand)" % title,
-    ] + size + ["# Functions:"] + signatures + [
-        "# Setup cost (estimated): %d tick%s (%d tables + %d def)"
-        % (total, "" if total == 1 else "s", table_ticks, len(ordered)),
+    ] + size_header(sizes, tag, bool(tables), len(locked) < len(ordered)) + [
+        "# Functions:"] + signatures + [
+        "# Setup cost (estimated): %d tick%s (%s)"
+        % (total, "" if total == 1 else "s", parts),
         "# Paste at the TOP LEVEL of your script (not inside if/for/while).",
-    ] + wrapped("Delete these names from your m_cache/m import: %s."
-                % ", ".join(ordered)) + [
-        "# If you then import nothing else from m_cache or m, delete the",
-        "#   import and request_ws_update() too.",
-        "# Command: " + command_for(ws, {n: specs[n] for n in ordered}, backend),
+    ] + removal_notes(names, multi, backend) + [
+        "# Command: " + command_for(sizes, {n: specs[n] for n in ordered}, backend),
         "# " + "=" * 68,
         "",
     ]
-    return "\n".join(header + tables + functions).rstrip() + "\n"
+    return "\n".join(header + tables + setup + functions + last).rstrip() + "\n"
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-w", "--world-size", type=int,
-                        help="3 to 32; not needed for bounded_* only")
+    parser.add_argument("-w", "--world-size", action="append",
+                        help="3 to 32, or several such as 8,16,32; "
+                             "not needed for bounded_* only")
     parser.add_argument("-f", "--features", action="append", default=[],
                         help="NAME[:input=..][:return=..]; repeat for each feature")
     parser.add_argument("-b", "--backend", choices=("m_cache", "m"), default="m_cache")
@@ -443,8 +598,14 @@ def main(argv=None):
             sys.stdout.write(code)
             return 0
         specs = parse_features(args.features)
-        size = "any" if set(specs) <= set(SIZE_FREE) else args.world_size
-        name = "m_embed_%s.py" % size
+        sizes = [] if set(specs) <= set(SIZE_FREE) else size_list(args.world_size)
+        if not sizes:
+            label = "any"
+        elif len(sizes) > 1 and "\n_tables = {" not in code:
+            label = "all"  # several sizes without tables works on every size
+        else:
+            label = "_".join(map(str, sizes))
+        name = "m_embed_%s.py" % label
         path = Path(args.out) if args.out else Path(__file__).resolve().parent / name
         path.write_text(code, encoding="utf-8", newline="\n")
     except (ValueError, OSError) as error:

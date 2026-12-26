@@ -18,7 +18,7 @@ Import the functions by name. A wildcard import (`from m_cache import *`) makes 
 - **Keep route selection lightweight.** Instead of recalculating the wrapped delta and direction on every call, `m_cache` looks up a prepared direction sequence.
 - **Reuse known coordinates.** Pass `from_x` and `from_y` to `move_to()` when you already know the drone's position and want to avoid position reads.
 - **More than movement.** The module also provides distance calculations, wrapped coordinate offsets, and a configurable per-step operation.
-- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a block that needs no import or setup call. The bounded moves it exports work on any world size; every other function is built for one size. See [EXPORT.md](EXPORT.md).
+- **Paste-in export.** [`export_embedded_m_cache.py`](export_embedded_m_cache.py) builds a block that needs no import or setup call. The bounded moves it exports work on any world size; every other function is built for one size, or for several with a `request_ws_update()` to switch between them. See [EXPORT.md](EXPORT.md).
 - **Choose the right tool.** The non-caching [`m.py`](m.py) implementation has much cheaper initialization. `m_cache` pays a one-time preset cost in exchange for cheaper repeated movement and distance calls.
 
 ## See the details
